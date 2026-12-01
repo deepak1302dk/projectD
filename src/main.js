@@ -146,15 +146,43 @@ function animate(time) {
   const delta = Math.min((time - previousTime) / 1000, 0.05)
   previousTime = time
 
-  const speed = 3 * delta
-  if (keys.has('w') || keys.has('arrowup')) player.position.z -= speed
-  if (keys.has('s') || keys.has('arrowdown')) player.position.z += speed
-  if (keys.has('a') || keys.has('arrowleft')) player.position.x -= speed
-  if (keys.has('d') || keys.has('arrowright')) player.position.x += speed
+const speed = 3 * delta
+const moveX =
+  (keys.has('d') || keys.has('arrowright') ? 1 : 0) -
+  (keys.has('a') || keys.has('arrowleft') ? 1 : 0)
+const moveZ =
+  (keys.has('s') || keys.has('arrowdown') ? 1 : 0) -
+  (keys.has('w') || keys.has('arrowup') ? 1 : 0)
 
-  // Keep the player inside the room for now.
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -3.8, 3.8)
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -3.8, 3.8)
+const collisionHalfSize = 1.1
+
+const nextX = THREE.MathUtils.clamp(
+  player.position.x + moveX * speed,
+  -3.8,
+  3.8,
+)
+
+const blocksX =
+  Math.abs(nextX - altar.position.x) < collisionHalfSize &&
+  Math.abs(player.position.z - altar.position.z) < collisionHalfSize
+
+if (!blocksX) {
+  player.position.x = nextX
+}
+
+const nextZ = THREE.MathUtils.clamp(
+  player.position.z + moveZ * speed,
+  -3.8,
+  3.8,
+)
+
+const blocksZ =
+  Math.abs(player.position.x - altar.position.x) < collisionHalfSize &&
+  Math.abs(nextZ - altar.position.z) < collisionHalfSize
+
+if (!blocksZ) {
+  player.position.z = nextZ
+}
 
   renderer.render(scene, camera)
 }
