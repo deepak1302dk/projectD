@@ -42,6 +42,24 @@ for (let x = -4; x <= 4; x++) {
   }
 }
 
+const wallMaterial = new THREE.MeshStandardMaterial({ color: '#806b50' })
+
+const walls = [
+  { size: [9.3, 1.2, 0.3], position: [0, 0.6, -4.5] },
+  { size: [9.3, 1.2, 0.3], position: [0, 0.6, 4.5] },
+  { size: [0.3, 1.2, 9], position: [-4.5, 0.6, 0] },
+  { size: [0.3, 1.2, 9], position: [4.5, 0.6, 0] },
+]
+
+for (const wall of walls) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(...wall.size),
+    wallMaterial,
+  )
+  mesh.position.set(...wall.position)
+  scene.add(mesh)
+}
+
 // Add a simple altar in the middle of the room.
 const altar = new THREE.Mesh(
   new THREE.BoxGeometry(1.5, 0.5, 1.5),
