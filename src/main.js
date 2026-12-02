@@ -6,6 +6,7 @@ document.querySelector('#app').innerHTML = `
     <h1>Aja Doshanirvarana</h1>
     <p>Move with WASD or the arrow keys</p>
     <p id="inventory">Inventory: empty</p>
+    <p id="interactionPrompt"></p>
     <div id="scene"></div>
   </main>
 `
@@ -96,35 +97,38 @@ samagri.position.set(2, 0.35, 0)
 scene.add(samagri)
 
 let hasSamagri = false
+let samagriCollected = false
 let altarCleared = false
+let roomCompleted = false
 const inventory = document.querySelector('#inventory')
+const interactionPrompt = document.querySelector('#interactionPrompt')
 
 const keys = new Set()
 
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase()
    if (key === 'e') {
-  const itemDistance = player.position.distanceTo(samagri.position)
+  const itemDistance = hasSamagri
+  ? Infinity
+  : player.position.distanceTo(samagri.position)
 
-  if (!hasSamagri && itemDistance < 1.3) {
+  const altarDistance = player.position.distanceTo(altar.position)
+  const portalDistance = player.position.distanceTo(portal.position)
+
+  if (!samagriCollected && itemDistance < 1.3) {
     hasSamagri = true
+    samagriCollected = true
     scene.remove(samagri)
     inventory.textContent = 'Inventory: 1 samagri'
     return
-  }
-
-  const altarDistance = player.position.distanceTo(altar.position)
-
-  if (hasSamagri && !altarCleared && altarDistance < 1.6) {
+  } else if (hasSamagri && !altarCleared && altarDistance < 1.6) {
     hasSamagri = false
     altarCleared = true
     altar.material.color.set('#22c55e')
     portal.visible = true
     inventory.textContent = 'Altar cleared! Exit portal unlocked.'
-  }
-  const portalDistance = player.position.distanceTo(portal.position)
-
-  if (altarCleared && portalDistance < 1.5) {
+  } else if (altarCleared && !roomCompleted && portalDistance < 1.5) {
+    roomCompleted = true
     inventory.textContent = 'Room complete!'
   }
 }
@@ -201,6 +205,23 @@ const blocksZ =
 if (!blocksZ) {
   player.position.z = nextZ
 }
+
+  const itemDistance = hasSamagri
+    ? Infinity
+    : player.position.distanceTo(samagri.position)
+
+  const altarDistance = player.position.distanceTo(altar.position)
+  const portalDistance = player.position.distanceTo(portal.position)
+
+  if (!samagriCollected && itemDistance < 1.3) {
+    interactionPrompt.textContent = 'Press E to pick up the samagri'
+  } else if (hasSamagri && !altarCleared && altarDistance < 1.6) {
+    interactionPrompt.textContent = 'Press E to place the samagri at the altar'
+  } else if (altarCleared && !roomCompleted && portalDistance < 1.5) {
+    interactionPrompt.textContent = 'Press E to complete the room'
+  } else {
+    interactionPrompt.textContent = ''
+  }
 
   renderer.render(scene, camera)
 }
