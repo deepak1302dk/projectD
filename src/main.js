@@ -20,7 +20,7 @@ function animate(time) {
   const delta = Math.min((time - previousTime) / 1000, 0.05)
   previousTime = time
 
-  movePlayer(player, keys, delta, ritual.altar)
+  movePlayer(player, keys, delta, ritual.havanKund)
   hud.setPrompt(ritual.getPrompt(player.position))
   renderer.render(scene, camera)
 }
