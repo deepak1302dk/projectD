@@ -38,3 +38,107 @@ p {
 #scene canvas {
   display: block;
 }
+
+/* Birth form and results screens */
+.screen {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.birth-form {
+  display: grid;
+  gap: 14px;
+}
+
+.birth-form label {
+  display: grid;
+  gap: 6px;
+  color: #cbd5e1;
+  font-size: 14px;
+}
+
+.birth-form input,
+.birth-form select {
+  padding: 10px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background: #1f2937;
+  color: #f9fafb;
+  font-size: 16px;
+}
+
+button {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 6px;
+  background: #f59e0b;
+  color: #111827;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #334155;
+  color: #f9fafb;
+}
+
+.form-error {
+  min-height: 20px;
+  margin: 0;
+  color: #fca5a5;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+}
+
+.dosha-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.dosha-list li {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #1f2937;
+}
+
+.dosha-list li.active {
+  border-color: #f59e0b;
+}
+
+.dosha-list li.inactive {
+  opacity: 0.7;
+}
+
+.dosha-list span {
+  color: #cbd5e1;
+  font-size: 14px;
+}
+
+.chart-details {
+  margin-bottom: 16px;
+  color: #cbd5e1;
+}
+
+.chart-details pre {
+  overflow-x: auto;
+  padding: 12px;
+  border-radius: 6px;
+  background: #1f2937;
+  font-size: 13px;
+}
+
+.buttons {
+  display: flex;
+  gap: 12px;
+}
