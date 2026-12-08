@@ -1,31 +1,27 @@
 import * as THREE from 'three'
 
-// The Samagri (ritual items) for this room. Each item is described here as data.
-// Later, every room can have its own list like this one.
-// position is [x, z] on the floor. height is used to rest the item on the floor or on the Havan Kund.
-const SAMAGRI_LIST = [
-  { id: 'cloth', name: 'red cloth', shape: 'box', size: [0.5, 0.08, 0.5], height: 0.08, color: '#dc2626', position: [3, -2.5] },
-  { id: 'sesame', name: 'black sesame', shape: 'sphere', size: [0.2], height: 0.4, color: '#1c1917', position: [-3, 2.5] },
-  { id: 'lamp', name: 'iron lamp', shape: 'cylinder', size: [0.22, 0.26, 0.5], height: 0.5, color: '#6b7280', position: [3, 0.5] },
-]
-
 // Makes the 3D shape for one item.
 function makeGeometry(item) {
   if (item.shape === 'box') return new THREE.BoxGeometry(...item.size)
   if (item.shape === 'sphere') return new THREE.SphereGeometry(item.size[0], 16, 16)
+  if (item.shape === 'torus') return new THREE.TorusGeometry(item.size[0], item.size[1], 12, 24)
   return new THREE.CylinderGeometry(item.size[0], item.size[1], item.size[2], 20)
 }
 
-// Builds the Havan Kund (fire altar), the exit portal and the Samagri items, and runs the ritual:
-// pick up every item, place each one at the Havan Kund, then step into the portal.
-export function createRitual(scene, hud) {
+// Builds the Havan Kund (fire altar), the exit portal and the Samagri items for one chamber,
+// and runs the ritual: pick up every item, place each one at the Havan Kund, then step into the portal.
+// level describes the chamber. onChamberComplete is called when the player finishes it.
+export function createRitual(scene, hud, level, onChamberComplete) {
+  const group = new THREE.Group()
+  scene.add(group)
+
   // The Havan Kund in the middle of the room.
   const havanKund = new THREE.Mesh(
     new THREE.BoxGeometry(1.5, 0.5, 1.5),
-    new THREE.MeshStandardMaterial({ color: '#9b4d2e' }),
+    new THREE.MeshStandardMaterial({ color: level.kundColor ?? '#9b4d2e' }),
   )
   havanKund.position.set(0, 0.25, 0)
-  scene.add(havanKund)
+  group.add(havanKund)
 
   // The exit portal. It stays hidden until every item is placed.
   const portal = new THREE.Mesh(
@@ -38,16 +34,16 @@ export function createRitual(scene, hud) {
   )
   portal.position.set(3, 0.9, 3)
   portal.visible = false
-  scene.add(portal)
+  group.add(portal)
 
-  // Create one 3D object for each item in the list and put it on the floor.
-  const items = SAMAGRI_LIST.map((definition) => {
+  // Create one 3D object for each item in the chamber's list and put it on the floor.
+  const items = level.samagri.map((definition) => {
     const mesh = new THREE.Mesh(
       makeGeometry(definition),
       new THREE.MeshStandardMaterial({ color: definition.color }),
     )
     mesh.position.set(definition.position[0], definition.height / 2, definition.position[1])
-    scene.add(mesh)
+    group.add(mesh)
     return { ...definition, mesh, state: 'floor' } // state: 'floor', 'carried' or 'placed'
   })
 
@@ -99,7 +95,7 @@ export function createRitual(scene, hud) {
     if (action.type === 'pickup') {
       action.item.state = 'carried'
       carried.push(action.item)
-      scene.remove(action.item.mesh)
+      group.remove(action.item.mesh)
       showInventory()
     } else if (action.type === 'place') {
       const item = carried.shift()
@@ -107,7 +103,7 @@ export function createRitual(scene, hud) {
       // Rest the item on top of the Havan Kund, next to the ones already placed.
       const spread = (placedCount - (items.length - 1) / 2) * 0.45
       item.mesh.position.set(spread, 0.5 + item.height / 2, 0)
-      scene.add(item.mesh)
+      group.add(item.mesh)
       placedCount += 1
 
       if (placedCount === items.length) {
@@ -119,7 +115,8 @@ export function createRitual(scene, hud) {
       }
     } else if (action.type === 'complete') {
       roomCompleted = true
-      hud.setInventory('Room complete!')
+      hud.setInventory(`${level.title} cleared!`)
+      onChamberComplete()
     }
   }
 
@@ -130,8 +127,19 @@ export function createRitual(scene, hud) {
 
     if (action.type === 'pickup') return `Press E to pick up the ${action.item.name}`
     if (action.type === 'place') return `Press E to place the ${action.item.name} at the Havan Kund`
-    return 'Press E to complete the room'
+    return 'Press E to complete the chamber'
   }
 
-  return { havanKund, interact, getPrompt }
+  // Removes everything this ritual added to the scene and frees its memory.
+  function dispose() {
+    scene.remove(group)
+    for (const object of [havanKund, portal, ...items.map((item) => item.mesh)]) {
+      object.geometry.dispose()
+      object.material.dispose()
+    }
+  }
+
+  showInventory()
+
+  return { havanKund, interact, getPrompt, dispose }
 }
