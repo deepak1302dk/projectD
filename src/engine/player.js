@@ -8,7 +8,7 @@ export function createPlayer(scene) {
     new THREE.BoxGeometry(0.65, 0.9, 0.65),
     new THREE.MeshStandardMaterial({ color: '#45c486' }),
   )
-  player.position.set(-2, 0.45, 0)
+  resetPlayer(player)
   scene.add(player)
   return player
 }
@@ -39,9 +39,15 @@ export function createInput(onInteract) {
   return keys
 }
 
-// Moves the player for one frame. Stays inside the walls and cannot walk through the blocker (the altar).
-export function movePlayer(player, keys, delta, blocker) {
-  const speed = 3 * delta
+// Puts the player back at the starting spot of a chamber.
+export function resetPlayer(player) {
+  player.position.set(-2, 0.45, 0)
+}
+
+// Moves the player for one frame. Stays inside the walls and cannot walk through the blocker (the Havan Kund).
+// speedFactor is 1 normally, and smaller inside a slow zone.
+export function movePlayer(player, keys, delta, blocker, speedFactor = 1) {
+  const speed = 3 * delta * speedFactor
   const moveX =
     (keys.has('d') || keys.has('arrowright') ? 1 : 0) -
     (keys.has('a') || keys.has('arrowleft') ? 1 : 0)

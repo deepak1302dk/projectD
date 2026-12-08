@@ -1,0 +1,111 @@
+import { describe, it, expect } from 'vitest'
+import * as THREE from 'three'
+import { createLevelManager } from './levelManager.js'
+import { createPlayer } from './player.js'
+import { LEVELS } from './levels/index.js'
+
+// A pretend screen that just remembers what it was told to show.
+function makeHud() {
+  return {
+    inventory: '',
+    chamber: '',
+    prompt: '',
+    setInventory(text) { this.inventory = text },
+    setChamber(text) { this.chamber = text },
+    setPrompt(text) { this.prompt = text },
+  }
+}
+
+function setUp(chamberIds) {
+  const scene = new THREE.Scene()
+  const hud = makeHud()
+  const player = createPlayer(scene)
+  const levels = createLevelManager({ scene, hud, player, chamberIds })
+  return { scene, hud, player, levels }
+}
+
+// Plays one chamber from start to finish by standing at each spot and pressing E.
+function clearChamber({ levels, player }, id) {
+  const items = LEVELS[id].samagri
+  for (const item of items) {
+    player.position.set(item.position[0], 0.45, item.position[1])
+    levels.interact()
+  }
+  for (let i = 0; i < items.length; i++) {
+    player.position.set(1.2, 0.45, 0)
+    levels.interact()
+  }
+  player.position.set(3, 0.45, 3)
+  levels.interact()
+}
+
+// Lets enough time pass for the next chamber to open.
+function waitForNextChamber({ levels }) {
+  for (let i = 0; i < 40; i++) levels.update(0.05, new Set())
+}
+
+describe('chamber manager', () => {
+  it('starts with the first chamber', () => {
+    const { hud, scene } = setUp(['mangal', 'shani'])
+    expect(hud.chamber).toBe('Chamber 1 of 2: Mangal Chamber')
+    // the room, the ritual objects and the player
+    expect(scene.children.length).toBe(3)
+  })
+
+  it('opens the next chamber after the first is cleared, and removes the old one', () => {
+    const game = setUp(['mangal', 'shani'])
+    clearChamber(game, 'mangal')
+    expect(game.hud.inventory).toBe('Mangal Chamber cleared! The next chamber is opening...')
+
+    waitForNextChamber(game)
+    expect(game.hud.chamber).toBe('Chamber 2 of 2: Shani Chamber')
+    expect(game.scene.children.length).toBe(3)
+    expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)')
+  })
+
+  it('puts the player back at the start of the next chamber', () => {
+    const game = setUp(['mangal', 'shani'])
+    clearChamber(game, 'mangal')
+    waitForNextChamber(game)
+    expect(game.player.position.x).toBe(-2)
+    expect(game.player.position.z).toBe(0)
+  })
+
+  it('finishes after the last chamber', () => {
+    const game = setUp(['kaalsarp'])
+    clearChamber(game, 'kaalsarp')
+    expect(game.hud.inventory).toBe('All chambers cleared! Well done.')
+    expect(game.hud.chamber).toBe('All chambers cleared')
+    game.levels.update(0.05, new Set())
+    expect(game.hud.prompt).toBe('')
+  })
+
+  it('plays the peace chamber when no Dosha is active', () => {
+    const { hud } = setUp([])
+    expect(hud.chamber).toBe('Chamber 1 of 1: Peace Chamber')
+  })
+
+  it('slows the player down inside a Shani slow zone', () => {
+    const keys = new Set(['d'])
+
+    const inside = setUp(['shani'])
+    inside.player.position.set(-2.5, 0.45, -2)
+    inside.levels.update(0.05, keys)
+    const slowStep = inside.player.position.x - -2.5
+
+    const outside = setUp(['shani'])
+    outside.player.position.set(-3.5, 0.45, -3.5)
+    outside.levels.update(0.05, keys)
+    const normalStep = outside.player.position.x - -3.5
+
+    expect(Math.abs(slowStep - normalStep / 2) < 0.0001).toBe(true)
+  })
+
+  it('does not slow the player in chambers without slow zones', () => {
+    const keys = new Set(['d'])
+    const game = setUp(['mangal'])
+    game.player.position.set(-3.5, 0.45, -3.5)
+    game.levels.update(0.05, keys)
+    expect(Math.abs(game.player.position.x - (-3.5 + 0.15)) < 0.0001).toBe(true)
+  })
+})

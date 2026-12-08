@@ -142,3 +142,9 @@ button.secondary {
   display: flex;
   gap: 12px;
 }
+
+.chamber-name {
+  margin: 0 0 8px;
+  color: #fbbf24;
+  font-weight: bold;
+}

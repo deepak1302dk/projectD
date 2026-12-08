@@ -4,20 +4,19 @@ import { showBirthForm } from './ui/birthForm.js'
 import { showDoshaResult } from './ui/doshaResult.js'
 import { createHud } from './ui/hud.js'
 import { createScene } from './engine/scene.js'
-import { createPlayer, createInput, movePlayer } from './engine/player.js'
-import { createRitual } from './engine/ritual.js'
+import { createPlayer, createInput } from './engine/player.js'
+import { createLevelManager } from './engine/levelManager.js'
+import { LEVELS } from './engine/levels/index.js'
 
 const app = document.querySelector('#app')
 
-// Starts the 3D room. The chambers list will choose which rooms to build in a later step.
+// Starts the game with the chambers the Dosha engine found.
 function startGame(chambers) {
-  console.log('Chambers to clear:', chambers)
-
   const hud = createHud()
   const { scene, camera, renderer } = createScene(hud.sceneContainer)
-  const ritual = createRitual(scene, hud)
   const player = createPlayer(scene)
-  const keys = createInput(() => ritual.interact(player.position))
+  const levels = createLevelManager({ scene, hud, player, chamberIds: chambers })
+  const keys = createInput(() => levels.interact())
 
   let previousTime = 0
 
@@ -28,12 +27,19 @@ function startGame(chambers) {
     const delta = Math.min((time - previousTime) / 1000, 0.05)
     previousTime = time
 
-    movePlayer(player, keys, delta, ritual.havanKund)
-    hud.setPrompt(ritual.getPrompt(player.position))
+    levels.update(delta, keys)
     renderer.render(scene, camera)
   }
 
   requestAnimationFrame(animate)
+}
+
+// Testing shortcut: open the game with ?dosha=mangal,shani to skip the form.
+// Use ?dosha=none to see the peace chamber. Returns null when the shortcut is not used.
+function chambersFromAddress() {
+  const params = new URLSearchParams(window.location.search)
+  if (!params.has('dosha')) return null
+  return params.get('dosha').split(',').filter((id) => id in LEVELS)
 }
 
 // Shows the birth form, then the results, then the game.
@@ -47,4 +53,9 @@ function showForm() {
   })
 }
 
-showForm()
+const shortcut = chambersFromAddress()
+if (shortcut === null) {
+  showForm()
+} else {
+  startGame(shortcut)
+}
