@@ -37,14 +37,33 @@ export function createRitual(scene, hud, level, onChamberComplete) {
   group.add(portal)
 
   // Create one 3D object for each item in the chamber's list and put it on the floor.
+  // Each item glows a little and has a bright ring on the floor under it, so it is easy to spot in any lighting.
   const items = level.samagri.map((definition) => {
     const mesh = new THREE.Mesh(
       makeGeometry(definition),
-      new THREE.MeshStandardMaterial({ color: definition.color }),
+      new THREE.MeshStandardMaterial({
+        color: definition.color,
+        emissive: definition.color,
+        emissiveIntensity: 0.35,
+      }),
     )
     mesh.position.set(definition.position[0], definition.height / 2, definition.position[1])
+
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.62, 32),
+      new THREE.MeshBasicMaterial({
+        color: '#fde68a',
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+      }),
+    )
+    halo.rotation.x = -Math.PI / 2
+    halo.position.y = -definition.height / 2 + 0.03
+    mesh.add(halo)
+
     group.add(mesh)
-    return { ...definition, mesh, state: 'floor' } // state: 'floor', 'carried' or 'placed'
+    return { ...definition, mesh, halo, state: 'floor' } // state: 'floor', 'carried' or 'placed'
   })
 
   const carried = [] // items the player is holding, in the order they were picked up
@@ -94,6 +113,7 @@ export function createRitual(scene, hud, level, onChamberComplete) {
 
     if (action.type === 'pickup') {
       action.item.state = 'carried'
+      action.item.halo.visible = false
       carried.push(action.item)
       group.remove(action.item.mesh)
       showInventory()
@@ -133,7 +153,7 @@ export function createRitual(scene, hud, level, onChamberComplete) {
   // Removes everything this ritual added to the scene and frees its memory.
   function dispose() {
     scene.remove(group)
-    for (const object of [havanKund, portal, ...items.map((item) => item.mesh)]) {
+    for (const object of [havanKund, portal, ...items.map((item) => item.mesh), ...items.map((item) => item.halo)]) {
       object.geometry.dispose()
       object.material.dispose()
     }
