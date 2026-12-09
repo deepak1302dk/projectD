@@ -148,3 +148,34 @@ button.secondary {
   color: #fbbf24;
   font-weight: bold;
 }
+
+.place-results {
+  display: grid;
+  gap: 4px;
+  max-height: 220px;
+  margin: -6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.place-option {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #475569;
+  background: #1f2937;
+  color: #f9fafb;
+  font-size: 15px;
+  font-weight: normal;
+  text-align: left;
+}
+
+.place-option:hover {
+  border-color: #f59e0b;
+}
+
+.place-status {
+  min-height: 18px;
+  margin: -6px 0 0;
+  font-size: 14px;
+}
