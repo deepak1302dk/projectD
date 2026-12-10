@@ -179,3 +179,152 @@ button.secondary {
   margin: -6px 0 0;
   font-size: 14px;
 }
+
+/* Post-game completion modal */
+.completion-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 11, 19, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.completion-modal {
+  position: relative;
+  width: min(100%, 480px);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.completion-modal h2 {
+  margin: 0 0 12px;
+  color: #fbbf24;
+}
+
+.completion-summary {
+  margin: 0 0 8px;
+}
+
+.completion-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.completion-list li {
+  background: #111827;
+  border: 1px solid #f59e0b;
+  color: #fbbf24;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.completion-message {
+  color: #e5e7eb;
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+
+.completion-stores {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.store-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #111827;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 10px 16px;
+  color: #f9fafb;
+  text-decoration: none;
+  font-size: 13px;
+  flex: 1 1 200px;
+  justify-content: center;
+  transition: border-color 0.15s;
+}
+
+.store-button:hover,
+.store-button:focus-visible {
+  border-color: #f59e0b;
+}
+
+.store-button svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.store-button span {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.store-button strong {
+  font-size: 14px;
+}
+
+.completion-close {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: #9ca3af;
+  font-size: 22px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.completion-close:hover {
+  color: #f9fafb;
+}
+
+.completion-done {
+  background: #f59e0b;
+  color: #111827;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 24px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.completion-done:hover {
+  background: #fbbf24;
+}
+
+@media (max-width: 420px) {
+  .completion-modal {
+    padding: 22px 16px;
+  }
+  .completion-stores {
+    flex-direction: column;
+  }
+  .store-button {
+    flex: none;
+    width: 100%;
+  }
+}
+

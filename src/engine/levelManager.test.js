@@ -16,11 +16,11 @@ function makeHud() {
   }
 }
 
-function setUp(chamberIds) {
+function setUp(chamberIds, extra = {}) {
   const scene = new THREE.Scene()
   const hud = makeHud()
   const player = createPlayer(scene)
-  const levels = createLevelManager({ scene, hud, player, chamberIds })
+  const levels = createLevelManager({ scene, hud, player, chamberIds, ...extra })
   return { scene, hud, player, levels }
 }
 
@@ -83,6 +83,30 @@ describe('chamber manager', () => {
   it('plays the peace chamber when no Dosha is active', () => {
     const { hud } = setUp([])
     expect(hud.chamber).toBe('Chamber 1 of 1: Peace Chamber')
+  })
+
+  it('tells onAllComplete which chambers were cleared, only once, at the very end', () => {
+    const cleared = []
+    const game = setUp(['mangal', 'shani'], { onAllComplete: (chambers) => cleared.push(chambers) })
+
+    clearChamber(game, 'mangal')
+    waitForNextChamber(game)
+    expect(cleared.length).toBe(0) // not yet, only the first of two chambers is done
+
+    clearChamber(game, 'shani')
+    expect(cleared).toEqual([
+      [
+        { id: 'mangal', title: 'Mangal Chamber' },
+        { id: 'shani', title: 'Shani Chamber' },
+      ],
+    ])
+  })
+
+  it('tells onAllComplete about the peace chamber when no Dosha is active', () => {
+    const cleared = []
+    const game = setUp([], { onAllComplete: (chambers) => cleared.push(chambers) })
+    clearChamber(game, 'peace')
+    expect(cleared).toEqual([[{ id: 'peace', title: 'Peace Chamber' }]])
   })
 
   it('slows the player down inside a Shani slow zone', () => {

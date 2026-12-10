@@ -7,7 +7,9 @@ const NEXT_CHAMBER_DELAY = 1.5 // seconds to wait after clearing a chamber befor
 
 // Runs the chambers one after another. chamberIds is the list from the Dosha engine
 // (for example ['mangal', 'kaalsarp']). An empty list plays the peace chamber.
-export function createLevelManager({ scene, hud, player, chamberIds }) {
+// onAllComplete(clearedChambers), if given, is called once, after the last chamber is cleared,
+// with the list of chambers played: [{ id, title }, ...].
+export function createLevelManager({ scene, hud, player, chamberIds, onAllComplete }) {
   const queue = chamberIds.length > 0 ? chamberIds : ['peace']
 
   let index = 0
@@ -39,6 +41,7 @@ export function createLevelManager({ scene, hud, player, chamberIds }) {
       finished = true
       hud.setInventory('All chambers cleared! Well done.')
       hud.setChamber('All chambers cleared')
+      onAllComplete?.(queue.map((id) => ({ id, title: LEVELS[id].title })))
     }
   }
 

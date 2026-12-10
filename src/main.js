@@ -7,6 +7,7 @@ import { createScene } from './engine/scene.js'
 import { createPlayer, createInput } from './engine/player.js'
 import { createLevelManager } from './engine/levelManager.js'
 import { LEVELS } from './engine/levels/index.js'
+import { showCompletionModal } from './ui/completionModal.js'
 
 const app = document.querySelector('#app')
 
@@ -15,7 +16,13 @@ function startGame(chambers) {
   const hud = createHud()
   const { scene, camera, renderer } = createScene(hud.sceneContainer)
   const player = createPlayer(scene)
-  const levels = createLevelManager({ scene, hud, player, chamberIds: chambers })
+  const levels = createLevelManager({
+    scene,
+    hud,
+    player,
+    chamberIds: chambers,
+    onAllComplete: (cleared) => showCompletionModal(cleared),
+  })
   const keys = createInput(() => levels.interact())
 
   let previousTime = 0
