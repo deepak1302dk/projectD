@@ -109,6 +109,18 @@ describe('chamber manager', () => {
     expect(cleared).toEqual([[{ id: 'peace', title: 'Peace Chamber' }]])
   })
 
+  it('tells onChamberCleared after each chamber, including the last one', () => {
+    const clearedIds = []
+    const game = setUp(['mangal', 'shani'], { onChamberCleared: (id) => clearedIds.push(id) })
+
+    clearChamber(game, 'mangal')
+    expect(clearedIds).toEqual(['mangal'])
+
+    waitForNextChamber(game)
+    clearChamber(game, 'shani')
+    expect(clearedIds).toEqual(['mangal', 'shani'])
+  })
+
   it('slows the player down inside a Shani slow zone', () => {
     const keys = new Set(['d'])
 

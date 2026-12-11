@@ -8,6 +8,7 @@ import { createPlayer, createInput } from './engine/player.js'
 import { createLevelManager } from './engine/levelManager.js'
 import { LEVELS } from './engine/levels/index.js'
 import { showCompletionModal } from './ui/completionModal.js'
+import { saveProgress } from './services/awsSync.js'
 
 const app = document.querySelector('#app')
 
@@ -16,11 +17,16 @@ function startGame(chambers) {
   const hud = createHud()
   const { scene, camera, renderer } = createScene(hud.sceneContainer)
   const player = createPlayer(scene)
+  const clearedSoFar = []
   const levels = createLevelManager({
     scene,
     hud,
     player,
     chamberIds: chambers,
+    onChamberCleared: (id) => {
+      clearedSoFar.push(id)
+      saveProgress(clearedSoFar) // saves silently in the background; a failure here is not shown to the player
+    },
     onAllComplete: (cleared) => showCompletionModal(cleared),
   })
   const keys = createInput(() => levels.interact())
