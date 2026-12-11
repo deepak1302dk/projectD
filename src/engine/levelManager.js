@@ -9,7 +9,9 @@ const NEXT_CHAMBER_DELAY = 1.5 // seconds to wait after clearing a chamber befor
 // (for example ['mangal', 'kaalsarp']). An empty list plays the peace chamber.
 // onAllComplete(clearedChambers), if given, is called once, after the last chamber is cleared,
 // with the list of chambers played: [{ id, title }, ...].
-export function createLevelManager({ scene, hud, player, chamberIds, onAllComplete }) {
+// onChamberCleared(id), if given, is called after each chamber (including the last one) is
+// cleared, with just that chamber's id — used to save progress as the player goes.
+export function createLevelManager({ scene, hud, player, chamberIds, onAllComplete, onChamberCleared }) {
   const queue = chamberIds.length > 0 ? chamberIds : ['peace']
 
   let index = 0
@@ -34,6 +36,7 @@ export function createLevelManager({ scene, hud, player, chamberIds, onAllComple
 
   // Called by the ritual when the player steps through the portal.
   function onChamberComplete() {
+    onChamberCleared?.(queue[index])
     if (index + 1 < queue.length) {
       hud.setInventory(`${level.title} cleared! The next chamber is opening...`)
       countdown = NEXT_CHAMBER_DELAY
