@@ -47,7 +47,7 @@ function waitForNextChamber({ levels }) {
 describe('chamber manager', () => {
   it('starts with the first chamber', () => {
     const { hud, scene } = setUp(['mangal', 'shani'])
-    expect(hud.chamber).toBe('Chamber 1 of 2: Mangal Chamber')
+    expect(hud.chamber).toBe('Chamber 1 of 2: Mangal Chamber — Blessing of Lord Hanuman')
     // the room, the ritual objects and the player
     expect(scene.children.length).toBe(3)
   })
@@ -58,7 +58,7 @@ describe('chamber manager', () => {
     expect(game.hud.inventory).toBe('Mangal Chamber cleared! The next chamber is opening...')
 
     waitForNextChamber(game)
-    expect(game.hud.chamber).toBe('Chamber 2 of 2: Shani Chamber')
+    expect(game.hud.chamber).toBe('Chamber 2 of 2: Shani Chamber — Blessing of Shani Dev')
     expect(game.scene.children.length).toBe(3)
     expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)')
   })
@@ -82,7 +82,7 @@ describe('chamber manager', () => {
 
   it('plays the peace chamber when no Dosha is active', () => {
     const { hud } = setUp([])
-    expect(hud.chamber).toBe('Chamber 1 of 1: Peace Chamber')
+    expect(hud.chamber).toBe('Chamber 1 of 1: Peace Chamber — Blessing of Lord Ganesha')
   })
 
   it('tells onAllComplete which chambers were cleared, only once, at the very end', () => {

@@ -31,7 +31,11 @@ export function createLevelManager({ scene, hud, player, chamberIds, onAllComple
     room = buildRoom(scene, level.theme)
     ritual = createRitual(scene, hud, level, onChamberComplete)
     resetPlayer(player)
-    hud.setChamber(`Chamber ${i + 1} of ${queue.length}: ${level.title}`)
+    hud.setChamber(
+      ritual.deityName
+        ? `Chamber ${i + 1} of ${queue.length}: ${level.title} — Blessing of ${ritual.deityName}`
+        : `Chamber ${i + 1} of ${queue.length}: ${level.title}`,
+    )
   }
 
   // Called by the ritual when the player steps through the portal.

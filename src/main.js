@@ -9,12 +9,15 @@ import { createLevelManager } from './engine/levelManager.js'
 import { LEVELS } from './engine/levels/index.js'
 import { showCompletionModal } from './ui/completionModal.js'
 import { saveProgress } from './services/awsSync.js'
+import { preloadModels } from './engine/models.js'
 
 const app = document.querySelector('#app')
 
 // Starts the game with the chambers the Dosha engine found.
-function startGame(chambers) {
+async function startGame(chambers) {
   const hud = createHud()
+  hud.setInventory('Loading 3D models...')
+  await preloadModels()
   const { scene, camera, renderer } = createScene(hud.sceneContainer)
   const player = createPlayer(scene)
   const clearedSoFar = []
