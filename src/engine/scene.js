@@ -19,7 +19,8 @@ export function createScene(container) {
     const width = container.clientWidth
     const height = container.clientHeight
     const aspect = width / height
-    const viewHeight = 12
+    // Widened from 12 so the pillars (taller than any wall) fit fully in view.
+    const viewHeight = 15
 
     camera.left = (-viewHeight * aspect) / 2
     camera.right = (viewHeight * aspect) / 2

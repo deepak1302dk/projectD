@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { getModel } from './models.js'
 
 // A fixed pattern of "cracked" tiles, so the room looks the same every time.
 function isCrackedTile(x, z) {
@@ -47,17 +48,52 @@ export function buildRoom(scene, theme) {
 
   const wallMaterial = new THREE.MeshStandardMaterial({ color: theme.wallColor })
 
+  // Each wall is described by its length and which side of the room it's on.
+  // Front/back walls run along X; side walls run along Z (so the wall model,
+  // whose own length runs along its local X, gets turned 90 degrees for those).
   const walls = [
-    { size: [9.3, 1.2, 0.3], position: [0, 0.6, -4.5] },
-    { size: [9.3, 1.2, 0.3], position: [0, 0.6, 4.5] },
-    { size: [0.3, 1.2, 9], position: [-4.5, 0.6, 0] },
-    { size: [0.3, 1.2, 9], position: [4.5, 0.6, 0] },
+    { length: 9.3, position: [0, -4.5], side: false },
+    { length: 9.3, position: [0, 4.5], side: false },
+    { length: 9, position: [-4.5, 0], side: true },
+    { length: 9, position: [4.5, 0], side: true },
   ]
 
   for (const wall of walls) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...wall.size), wallMaterial)
-    mesh.position.set(...wall.position)
-    group.add(mesh)
+    const model = getModel('wall')
+    if (model) {
+      // Stretch the wall model's length to fit this side; height and thickness
+      // already match because wall.glb was built at those exact proportions.
+      model.scale.x = wall.length
+      model.rotation.y = wall.side ? Math.PI / 2 : 0
+      model.position.set(wall.position[0], 0.6, wall.position[1])
+      model.traverse((object) => {
+        if (object.isMesh) object.material.color.set(theme.wallColor)
+      })
+      group.add(model)
+    } else {
+      const size = wall.side ? [0.3, 1.2, wall.length] : [wall.length, 1.2, 0.3]
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), wallMaterial)
+      mesh.position.set(wall.position[0], 0.6, wall.position[1])
+      group.add(mesh)
+    }
+  }
+
+  // Pillars at the room's four corners, just inside the walls. These are a new
+  // detail - if pillar.glb hasn't been provided yet, the room simply has none.
+  const pillarCorners = [
+    [-4.3, -4.3],
+    [4.3, -4.3],
+    [-4.3, 4.3],
+    [4.3, 4.3],
+  ]
+  for (const [x, z] of pillarCorners) {
+    const pillar = getModel('pillar')
+    if (!pillar) continue
+    pillar.position.set(x, 0.9, z)
+    pillar.traverse((object) => {
+      if (object.isMesh) object.material.color.set(theme.wallColor)
+    })
+    group.add(pillar)
   }
 
   // Slow zones are drawn as dark discs on the floor.
