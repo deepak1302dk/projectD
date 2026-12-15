@@ -7,8 +7,34 @@ export function createScene(container) {
   scene.background = new THREE.Color('#111827')
 
   const camera = new THREE.OrthographicCamera(-8, 8, 8, -8, 0.1, 100)
-  camera.position.set(9, 11, 9)
+  const basePosition = new THREE.Vector3(9, 11, 9)
+  camera.position.copy(basePosition)
   camera.lookAt(0, 0, 0)
+
+  // A short "arrival" swoop: whenever a chamber opens, the camera starts pulled back
+  // further and eases in to its normal framing, instead of just snapping into place.
+  const INTRO_DURATION = 0.9 // seconds
+  const INTRO_PULLBACK = 1.6 // how much further out the camera starts, as a multiple of its normal distance
+  const introStartPosition = basePosition.clone().multiplyScalar(INTRO_PULLBACK)
+  let introTime = INTRO_DURATION // counts up from 0 to INTRO_DURATION; already finished once it reaches it
+
+  const cameraRig = {
+    // Call this each time a new chamber loads, to play the swoop-in again.
+    playIntro() {
+      introTime = 0
+      camera.position.copy(introStartPosition) // jump to the pulled-back start right away, no flash
+      camera.lookAt(0, 0, 0)
+    },
+    // Call this once a frame (with the frame's delta time) to advance the swoop.
+    update(delta) {
+      if (introTime >= INTRO_DURATION) return
+      introTime = Math.min(INTRO_DURATION, introTime + delta)
+      const t = introTime / INTRO_DURATION
+      const eased = 1 - Math.pow(1 - t, 3) // ease-out cubic: fast start, gentle finish
+      camera.position.lerpVectors(introStartPosition, basePosition, eased)
+      camera.lookAt(0, 0, 0)
+    },
+  }
 
   const renderer = new THREE.WebGLRenderer({ antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -34,5 +60,7 @@ export function createScene(container) {
   window.addEventListener('resize', resize)
   resize()
 
-  return { scene, camera, renderer }
+  cameraRig.playIntro() // the very first chamber gets the swoop-in too
+
+  return { scene, camera, renderer, cameraRig }
 }

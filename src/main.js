@@ -18,7 +18,7 @@ async function startGame(chambers) {
   const hud = createHud()
   hud.setInventory('Loading 3D models...')
   await preloadModels()
-  const { scene, camera, renderer } = createScene(hud.sceneContainer)
+  const { scene, camera, renderer, cameraRig } = createScene(hud.sceneContainer)
   const player = createPlayer(scene)
   const clearedSoFar = []
   const levels = createLevelManager({
@@ -31,6 +31,7 @@ async function startGame(chambers) {
       saveProgress(clearedSoFar) // saves silently in the background; a failure here is not shown to the player
     },
     onAllComplete: (cleared) => showCompletionModal(cleared),
+    onChamberStart: () => cameraRig.playIntro(),
   })
   const keys = createInput(() => levels.interact())
 
@@ -44,6 +45,7 @@ async function startGame(chambers) {
     previousTime = time
 
     levels.update(delta, keys)
+    cameraRig.update(delta)
     renderer.render(scene, camera)
   }
 

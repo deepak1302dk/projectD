@@ -11,7 +11,7 @@ const NEXT_CHAMBER_DELAY = 1.5 // seconds to wait after clearing a chamber befor
 // with the list of chambers played: [{ id, title }, ...].
 // onChamberCleared(id), if given, is called after each chamber (including the last one) is
 // cleared, with just that chamber's id — used to save progress as the player goes.
-export function createLevelManager({ scene, hud, player, chamberIds, onAllComplete, onChamberCleared }) {
+export function createLevelManager({ scene, hud, player, chamberIds, onAllComplete, onChamberCleared, onChamberStart }) {
   const queue = chamberIds.length > 0 ? chamberIds : ['peace']
 
   let index = 0
@@ -36,6 +36,7 @@ export function createLevelManager({ scene, hud, player, chamberIds, onAllComple
         ? `Chamber ${i + 1} of ${queue.length}: ${level.title} — Blessing of ${ritual.deityName}`
         : `Chamber ${i + 1} of ${queue.length}: ${level.title}`,
     )
+    onChamberStart?.()
   }
 
   // Called by the ritual when the player steps through the portal.
