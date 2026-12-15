@@ -79,6 +79,7 @@ export function createLevelManager({ scene, hud, player, chamberIds, onAllComple
 
     movePlayer(player, keys, delta, ritual.havanKund, speedFactorAt(player.position))
     hud.setPrompt(finished ? '' : ritual.getPrompt(player.position))
+    ritual.update(delta)
   }
 
   load(0)
