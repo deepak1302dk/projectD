@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { getModel, tintModel, fitModelHeight } from './models.js'
+import { createFire } from './fire.js'
 
 // Makes the 3D shape for one item (used as a fallback if its real model isn't loaded).
 function makeGeometry(item) {
@@ -64,6 +65,9 @@ export function createRitual(scene, hud, level, onChamberComplete) {
     }
   }
   const deityName = idolInfo?.name ?? null
+
+  // A small fire flickering on the altar, in front of the idol.
+  const fire = createFire(group, new THREE.Vector3(0, 0.5, 0.35))
 
   // The exit portal. It stays hidden until every item is placed.
   const portal = new THREE.Mesh(
@@ -209,7 +213,13 @@ export function createRitual(scene, hud, level, onChamberComplete) {
   // Removes everything this ritual added to the scene and frees its memory.
   // Walks every object the group contains (a loaded model can be several meshes
   // deep, not just one), disposing whatever geometry and materials it finds.
+  // Called every frame so the fire can flicker and drift.
+  function update(delta) {
+    fire.update(delta)
+  }
+
   function dispose() {
+    fire.dispose()
     scene.remove(group)
     group.traverse((object) => {
       if (object.geometry) object.geometry.dispose()
@@ -220,5 +230,5 @@ export function createRitual(scene, hud, level, onChamberComplete) {
 
   showInventory()
 
-  return { havanKund, interact, getPrompt, dispose, deityName }
+  return { havanKund, interact, getPrompt, update, dispose, deityName }
 }
