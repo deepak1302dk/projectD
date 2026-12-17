@@ -10,13 +10,13 @@ import { LEVELS } from './engine/levels/index.js'
 import { showCompletionModal } from './ui/completionModal.js'
 import { saveProgress } from './services/awsSync.js'
 import { preloadModels } from './engine/models.js'
+import { wireTouchControls } from './ui/touchControls.js'
 
 const app = document.querySelector('#app')
 
 // Starts the game with the chambers the Dosha engine found.
 async function startGame(chambers) {
   const hud = createHud()
-  hud.setInventory('Loading 3D models...')
   await preloadModels()
   const { scene, camera, renderer, cameraRig } = createScene(hud.sceneContainer)
   const player = createPlayer(scene)
@@ -34,6 +34,8 @@ async function startGame(chambers) {
     onChamberStart: () => cameraRig.playIntro(),
   })
   const keys = createInput(() => levels.interact())
+  wireTouchControls(keys, () => levels.interact())
+  hud.hideLoading()
 
   let previousTime = 0
 
