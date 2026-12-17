@@ -48,6 +48,12 @@ export function createRitual(scene, hud, level, onChamberComplete) {
   if (havanKundModel) fitModelHeight(havanKund, 0.5)
   havanKund.position.set(0, 0.25, 0)
   tintModel(havanKund, level.kundColor ?? '#9b4d2e')
+  havanKund.traverse((object) => {
+    if (object.isMesh) {
+      object.castShadow = true
+      object.receiveShadow = true
+    }
+  })
   group.add(havanKund)
 
   // The deity watching over this chamber, standing on the altar. Collected
@@ -61,6 +67,12 @@ export function createRitual(scene, hud, level, onChamberComplete) {
       fitModelHeight(idol, IDOL_HEIGHT)
       tintModel(idol, idolInfo.color, idolInfo.color, 0.2)
       idol.position.set(0, 0.5 + IDOL_HEIGHT / 2, -0.3)
+      idol.traverse((object) => {
+        if (object.isMesh) {
+          object.castShadow = true
+          object.receiveShadow = true
+        }
+      })
       group.add(idol)
     }
   }
@@ -102,6 +114,9 @@ export function createRitual(scene, hud, level, onChamberComplete) {
       )
     }
     mesh.position.set(definition.position[0], definition.height / 2, definition.position[1])
+    mesh.traverse((object) => {
+      if (object.isMesh) object.castShadow = true
+    })
 
     const halo = new THREE.Mesh(
       new THREE.RingGeometry(0.45, 0.62, 32),
@@ -174,9 +189,25 @@ export function createRitual(scene, hud, level, onChamberComplete) {
     } else if (action.type === 'place') {
       const item = carried.shift()
       item.state = 'placed'
+      // A very thin item (like a flat cloth, barely taller than a sheet of paper) is
+      // almost impossible to see once it's up on the altar next to the idol and fire.
+      // Give any item shorter than this a one-time visual size boost when it's placed
+      // (this only changes how big it looks here, not its height while on the floor).
+      const MIN_PLACED_HEIGHT = 0.25
+      const visualHeight = Math.max(item.height, MIN_PLACED_HEIGHT)
+      if (visualHeight > item.height) {
+        const boost = visualHeight / item.height
+        item.mesh.scale.multiplyScalar(boost)
+      }
       // Rest the item on top of the Havan Kund, next to the ones already placed.
       const spread = (placedCount - (items.length - 1) / 2) * 0.45
-      item.mesh.position.set(spread, 0.5 + item.height / 2, 0)
+      item.mesh.position.set(spread, 0.5 + visualHeight / 2, 0)
+      // Keep the floor halo hidden once placed - just the item itself, made brighter below.
+      item.mesh.traverse((object) => {
+        if (object.isMesh && object.material && 'emissiveIntensity' in object.material) {
+          object.material.emissiveIntensity = 0.7
+        }
+      })
       group.add(item.mesh)
       placedCount += 1
 
