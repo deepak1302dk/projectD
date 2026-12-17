@@ -38,6 +38,14 @@ function getGlowTexture() {
 export function createFire(group, position) {
   const particleGroup = new THREE.Group()
   particleGroup.position.copy(position)
+  // Lift the flame a hair above the surface it sits on (the Havan Kund's top face is
+  // exactly this height). Sitting flush with it caused "z-fighting" - the flame and
+  // the solid kund surface are at the exact same depth, so some phones/GPUs would
+  // render a sliver of the kund in front of the flame instead of behind it, making
+  // the flame look like it was peeking out underneath. A small gap plus always
+  // drawing the flame last (below) fixes it everywhere, not just on the devices
+  // we happened to test.
+  particleGroup.position.y += 0.02
   group.add(particleGroup)
 
   const positions = new Float32Array(PARTICLE_COUNT * 3)
@@ -61,10 +69,14 @@ export function createFire(group, position) {
     color: '#ffb347',
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    depthTest: false,
     sizeAttenuation: true,
   })
 
   const points = new THREE.Points(geometry, material)
+  // Always draw the flame after (on top of) the kund and idol, instead of relying on
+  // depth-buffer comparisons that can go either way when two surfaces sit this close.
+  points.renderOrder = 999
   particleGroup.add(points)
 
   // A bigger, brighter glow at the base of the flame, so it reads clearly from the
@@ -77,8 +89,10 @@ export function createFire(group, position) {
     opacity: 0.95,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    depthTest: false,
   })
   const core = new THREE.Sprite(coreMaterial)
+  core.renderOrder = 999
   core.scale.set(0.75, 0.75, 1)
   core.position.set(0, 0.1, 0)
   particleGroup.add(core)
