@@ -24,6 +24,17 @@ export function buildRoom(scene, theme) {
 
   const sunlight = new THREE.DirectionalLight(theme.sunLight[0], theme.sunLight[1])
   sunlight.position.set(5, 10, 5)
+  sunlight.castShadow = true
+  sunlight.shadow.mapSize.set(1024, 1024)
+  // The room is about 9x9, centered on the origin, so the shadow camera only
+  // needs to cover that area for sharp, well-used shadow detail.
+  sunlight.shadow.camera.left = -6
+  sunlight.shadow.camera.right = 6
+  sunlight.shadow.camera.top = 6
+  sunlight.shadow.camera.bottom = -6
+  sunlight.shadow.camera.near = 1
+  sunlight.shadow.camera.far = 25
+  sunlight.shadow.bias = -0.0015
   group.add(sunlight)
 
   // Build a 9-by-9 tiled floor. Some tiles are cracked if the theme has cracks.
@@ -42,6 +53,7 @@ export function buildRoom(scene, theme) {
 
       const tile = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.15, 0.98), material)
       tile.position.set(x, -0.075, z)
+      tile.receiveShadow = true
       group.add(tile)
     }
   }
@@ -67,13 +79,19 @@ export function buildRoom(scene, theme) {
       model.rotation.y = wall.side ? Math.PI / 2 : 0
       model.position.set(wall.position[0], 0.6, wall.position[1])
       model.traverse((object) => {
-        if (object.isMesh) object.material.color.set(theme.wallColor)
+        if (object.isMesh) {
+          object.material.color.set(theme.wallColor)
+          object.castShadow = true
+          object.receiveShadow = true
+        }
       })
       group.add(model)
     } else {
       const size = wall.side ? [0.3, 1.2, wall.length] : [wall.length, 1.2, 0.3]
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), wallMaterial)
       mesh.position.set(wall.position[0], 0.6, wall.position[1])
+      mesh.castShadow = true
+      mesh.receiveShadow = true
       group.add(mesh)
     }
   }
@@ -91,7 +109,11 @@ export function buildRoom(scene, theme) {
     if (!pillar) continue
     pillar.position.set(x, 0.9, z)
     pillar.traverse((object) => {
-      if (object.isMesh) object.material.color.set(theme.wallColor)
+      if (object.isMesh) {
+        object.material.color.set(theme.wallColor)
+        object.castShadow = true
+        object.receiveShadow = true
+      }
     })
     group.add(pillar)
   }

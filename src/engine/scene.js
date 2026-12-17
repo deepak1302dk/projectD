@@ -38,6 +38,14 @@ export function createScene(container) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  // Soft shadows give the room real depth (the pillars, walls and idol all now
+  // cast a shadow), and filmic tone mapping gives the colors a bit more punch
+  // and contrast, all without needing any new textures or models.
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.1
+  renderer.outputColorSpace = THREE.SRGBColorSpace
   container.appendChild(renderer.domElement)
 
   // Keeps the picture the right shape when the window size changes.

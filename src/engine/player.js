@@ -8,6 +8,8 @@ export function createPlayer(scene) {
     new THREE.BoxGeometry(0.65, 0.9, 0.65),
     new THREE.MeshStandardMaterial({ color: '#45c486' }),
   )
+  player.castShadow = true
+  player.receiveShadow = true
   resetPlayer(player)
   scene.add(player)
   return player
