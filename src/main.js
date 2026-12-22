@@ -33,8 +33,8 @@ async function startGame(chambers) {
     onAllComplete: (cleared) => showCompletionModal(cleared),
     onChamberStart: () => cameraRig.playIntro(),
   })
-  const keys = createInput(() => levels.interact())
-  wireTouchControls(keys, () => levels.interact())
+  const keys = createInput(() => levels.interact(), () => levels.action())
+  wireTouchControls(keys, () => levels.interact(), () => levels.action())
   hud.hideLoading()
 
   let previousTime = 0

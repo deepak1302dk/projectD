@@ -33,7 +33,7 @@ const IDOL_HEIGHT = 1.1
 // Builds the Havan Kund (fire altar), the exit portal and the Samagri items for one chamber,
 // and runs the ritual: pick up every item, place each one at the Havan Kund, then step into the portal.
 // level describes the chamber. onChamberComplete is called when the player finishes it.
-export function createRitual(scene, hud, level, onChamberComplete) {
+export function createRitual(scene, hud, level, onChamberComplete, { canPickup } = {}) {
   const group = new THREE.Group()
   scene.add(group)
 
@@ -148,18 +148,20 @@ export function createRitual(scene, hud, level, onChamberComplete) {
 
   // Works out which action (if any) the player can do right now.
   function currentAction(playerPosition) {
-    // 1. An item on the floor within reach?
-    let nearestItem = null
-    let nearestDistance = 1.3
-    for (const item of items) {
-      if (item.state !== 'floor') continue
-      const distance = playerPosition.distanceTo(item.mesh.position)
-      if (distance < nearestDistance) {
-        nearestItem = item
-        nearestDistance = distance
+    // 1. An item on the floor within reach? (locked until any combat obstacle is cleared)
+    if (!canPickup || canPickup()) {
+      let nearestItem = null
+      let nearestDistance = 1.3
+      for (const item of items) {
+        if (item.state !== 'floor') continue
+        const distance = playerPosition.distanceTo(item.mesh.position)
+        if (distance < nearestDistance) {
+          nearestItem = item
+          nearestDistance = distance
+        }
       }
+      if (nearestItem) return { type: 'pickup', item: nearestItem }
     }
-    if (nearestItem) return { type: 'pickup', item: nearestItem }
 
     // 2. Carrying something and standing next to the Havan Kund?
     if (carried.length > 0 && playerPosition.distanceTo(havanKund.position) < 1.6) {

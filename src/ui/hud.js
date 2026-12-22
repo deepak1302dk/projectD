@@ -4,7 +4,8 @@ export function createHud() {
   <main class="game">
     <h1>Aja Doshanirvarana</h1>
     <p id="chamberName" class="chamber-name"></p>
-    <p>Move with WASD or the arrow keys</p>
+    <p>Move with WASD or the arrow keys. Press SPACE to catch, where a chamber needs it</p>
+    <p id="health" class="health-line"></p>
     <p id="inventory">Inventory: empty</p>
     <p id="interactionPrompt"></p>
     <div id="scene">
@@ -20,12 +21,16 @@ export function createHud() {
         <button id="touchRight" class="dpad-btn dpad-right" aria-label="Move right">&#9654;</button>
         <button id="touchDown" class="dpad-btn dpad-down" aria-label="Move down">&#9660;</button>
       </div>
-      <button id="touchInteract" class="interact-btn" aria-label="Interact">E</button>
+      <div class="action-buttons">
+        <button id="touchCatch" class="catch-btn" aria-label="Catch">&#9995;</button>
+        <button id="touchInteract" class="interact-btn" aria-label="Interact">E</button>
+      </div>
     </div>
   </main>
 `
 
   const chamberName = document.querySelector('#chamberName')
+  const health = document.querySelector('#health')
   const inventory = document.querySelector('#inventory')
   const interactionPrompt = document.querySelector('#interactionPrompt')
   const loadingOverlay = document.querySelector('#loadingOverlay')
@@ -39,6 +44,16 @@ export function createHud() {
     // Changes the inventory line on screen.
     setInventory(text) {
       inventory.textContent = text
+    },
+    // Shows the player's hearts for a chamber with a combat obstacle, or clears
+    // the line (pass null) for a chamber without one.
+    setHealth(state) {
+      if (!state) {
+        health.textContent = ''
+        return
+      }
+      const current = Math.max(state.current, 0)
+      health.textContent = '❤️'.repeat(current) + '🖤'.repeat(Math.max(state.max - current, 0))
     },
     // Changes the "Press E ..." line on screen.
     setPrompt(text) {

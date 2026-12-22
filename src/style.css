@@ -148,6 +148,13 @@ p {
   grid-row: 2;
 }
 
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
 .interact-btn {
   width: 76px;
   height: 76px;
@@ -157,9 +164,29 @@ p {
   font-weight: bold;
   font-size: 16px;
   border: none;
-  align-self: flex-end;
   touch-action: none;
   user-select: none;
+}
+
+/* The catch/attack button, shown above the interact button. It does nothing
+   in a chamber without a combat obstacle, so it is harmless to always show. */
+.catch-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.92);
+  color: #111827;
+  font-weight: bold;
+  font-size: 22px;
+  border: none;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Hearts shown during a chamber's combat obstacle, empty the rest of the time. */
+.health-line {
+  font-size: 20px;
+  letter-spacing: 4px;
 }
 
 /* Birth form and results screens */

@@ -16,8 +16,9 @@ export function createPlayer(scene) {
 }
 
 // Listens to the keyboard. Movement keys are remembered in the returned set.
-// Pressing E calls onInteract.
-export function createInput(onInteract) {
+// Pressing E calls onInteract. Pressing SPACE calls onAction (used by a
+// chamber's combat obstacle, such as catching a blood-demon in Mangal).
+export function createInput(onInteract, onAction) {
   const keys = new Set()
 
   window.addEventListener('keydown', (event) => {
@@ -25,6 +26,12 @@ export function createInput(onInteract) {
 
     if (key === 'e') {
       onInteract()
+      return
+    }
+
+    if (key === ' ') {
+      event.preventDefault()
+      onAction?.()
       return
     }
 
