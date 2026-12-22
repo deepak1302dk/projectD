@@ -20,4 +20,16 @@ export const mangal = {
     { id: 'lentils', name: 'red lentils', shape: 'sphere', size: [0.2], height: 0.4, color: '#fb923c', position: [-3, 2.5] },
     { id: 'lamp', name: 'copper lamp', shape: 'cylinder', size: [0.22, 0.26, 0.5], height: 0.5, color: '#fbbf24', position: [3, 0.5] },
   ],
+  // The obstacle: catch both blood-demons (don't strike them) before the Samagri
+  // items can be collected. See src/engine/combat.js for how this is played.
+  combat: {
+    maxHealth: 3,
+    catchRadius: 1.1,
+    cycleSeconds: 2.2,
+    vulnerableShare: 0.45,
+    enemies: [
+      { id: 'blood-demon-1', position: [-2.5, -1.5] },
+      { id: 'blood-demon-2', position: [0.5, -3.3] },
+    ],
+  },
 }

@@ -51,6 +51,16 @@ describe('chamber data', () => {
           expect(distance([zone.x, zone.z], [-2, 0]) > zone.radius + 0.5).toBe(true)
         }
       })
+
+      if (level.combat) {
+        it('keeps combat enemies inside the room and away from where the player starts', () => {
+          expect(level.combat.enemies.length >= 1).toBe(true)
+          for (const enemy of level.combat.enemies) {
+            expect(Math.abs(enemy.position[0]) <= 3.6 && Math.abs(enemy.position[1]) <= 3.6).toBe(true)
+            expect(distance(enemy.position, [-2, 0]) > 1).toBe(true)
+          }
+        })
+      }
     })
   }
 })

@@ -1,6 +1,7 @@
 import { LEVELS } from './levels/index.js'
 import { buildRoom } from './room.js'
 import { createRitual } from './ritual.js'
+import { createCombatEncounter } from './combat.js'
 import { movePlayer, resetPlayer } from './player.js'
 
 const NEXT_CHAMBER_DELAY = 1.5 // seconds to wait after clearing a chamber before the next one opens
@@ -18,25 +19,42 @@ export function createLevelManager({ scene, hud, player, chamberIds, onAllComple
   let level = null
   let room = null
   let ritual = null
+  let combat = null
   let finished = false
   let countdown = null // seconds until the next chamber opens, or null
+  let pendingAction = false // set by action(), consumed by the next update()
 
   // Builds chamber number i (starting at 0), after removing the previous one.
   function load(i) {
+    if (combat) combat.dispose()
     if (ritual) ritual.dispose()
     if (room) room.dispose()
 
     index = i
     level = LEVELS[queue[i]]
     room = buildRoom(scene, level.theme)
-    ritual = createRitual(scene, hud, level, onChamberComplete)
+    combat = level.combat
+      ? createCombatEncounter(scene, level.combat, { onDefeat: onPlayerDefeated })
+      : null
+    ritual = createRitual(scene, hud, level, onChamberComplete, {
+      canPickup: combat ? () => combat.cleared : undefined,
+    })
     resetPlayer(player)
     hud.setChamber(
       ritual.deityName
         ? `Chamber ${i + 1} of ${queue.length}: ${level.title} — Blessing of ${ritual.deityName}`
         : `Chamber ${i + 1} of ${queue.length}: ${level.title}`,
     )
+    hud.setHealth?.(combat ? { current: combat.health, max: combat.maxHealth } : null)
     onChamberStart?.()
+  }
+
+  // Called when the player's hearts run out during a chamber's obstacle: sends
+  // them back to the chamber's start and restarts the obstacle from scratch.
+  function onPlayerDefeated() {
+    resetPlayer(player)
+    combat.reset()
+    hud.setHealth?.({ current: combat.health, max: combat.maxHealth })
   }
 
   // Called by the ritual when the player steps through the portal.
@@ -68,6 +86,12 @@ export function createLevelManager({ scene, hud, player, chamberIds, onAllComple
     if (!finished) ritual.interact(player.position)
   }
 
+  // Called when the player presses the catch/attack key (SPACE, or the on-screen
+  // catch button). Only chambers with a combat obstacle do anything with this.
+  function action() {
+    pendingAction = true
+  }
+
   // Called every frame.
   function update(delta, keys) {
     if (countdown !== null) {
@@ -79,11 +103,21 @@ export function createLevelManager({ scene, hud, player, chamberIds, onAllComple
     }
 
     movePlayer(player, keys, delta, ritual.havanKund, speedFactorAt(player.position))
-    hud.setPrompt(finished ? '' : ritual.getPrompt(player.position))
+
+    if (combat && !combat.cleared && !finished) {
+      combat.update(delta, player.position, pendingAction)
+      hud.setHealth?.({ current: combat.health, max: combat.maxHealth })
+    }
+    pendingAction = false
+
+    const combatActive = combat && !combat.cleared
+    hud.setPrompt(
+      finished ? '' : combatActive ? combat.getPrompt(player.position) : ritual.getPrompt(player.position),
+    )
     ritual.update(delta)
   }
 
   load(0)
 
-  return { interact, update }
+  return { interact, action, update }
 }

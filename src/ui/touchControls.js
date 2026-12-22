@@ -12,7 +12,7 @@ const DIRECTION_KEYS = {
   touchRight: 'arrowright',
 }
 
-export function wireTouchControls(keys, onInteract) {
+export function wireTouchControls(keys, onInteract, onAction) {
   Object.entries(DIRECTION_KEYS).forEach(([buttonId, key]) => {
     const button = document.getElementById(buttonId)
     if (!button) return
@@ -40,6 +40,16 @@ export function wireTouchControls(keys, onInteract) {
     interactButton.addEventListener('pointerdown', (event) => {
       event.preventDefault()
       onInteract()
+    })
+  }
+
+  // The catch/attack button, used by chambers that have a combat obstacle
+  // (see src/engine/combat.js). Harmless to leave wired on chambers without one.
+  const catchButton = document.getElementById('touchCatch')
+  if (catchButton) {
+    catchButton.addEventListener('pointerdown', (event) => {
+      event.preventDefault()
+      onAction?.()
     })
   }
 }

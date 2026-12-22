@@ -24,8 +24,36 @@ function setUp(chamberIds, extra = {}) {
   return { scene, hud, player, levels }
 }
 
+// Clears a chamber's combat obstacle, if it has one, by catching every enemy
+// while it is vulnerable - waiting it out first, away from every enemy, where
+// an enemy starts mid-charge. Mirrors the phase math in combat.js exactly.
+function clearCombatObstacle({ levels, player }, id) {
+  const level = LEVELS[id]
+  if (!level.combat) return
+
+  const FAR_AWAY = new THREE.Vector3(100, 0.45, 100)
+  const { enemies, cycleSeconds, vulnerableShare } = level.combat
+  const vulnerableEnd = cycleSeconds * vulnerableShare
+
+  enemies.forEach((enemy, i) => {
+    const startPhase = enemy.startPhase ?? (i * cycleSeconds) / enemies.length
+    const waitSeconds = startPhase < vulnerableEnd ? 0 : cycleSeconds - startPhase + 0.05
+
+    player.position.copy(FAR_AWAY)
+    for (let waited = 0; waited < waitSeconds; waited += 0.05) {
+      levels.update(0.05, new Set())
+    }
+
+    player.position.set(enemy.position[0], 0.45, enemy.position[1])
+    levels.action()
+    levels.update(0.01, new Set())
+  })
+}
+
 // Plays one chamber from start to finish by standing at each spot and pressing E.
-function clearChamber({ levels, player }, id) {
+function clearChamber(game, id) {
+  clearCombatObstacle(game, id)
+  const { levels, player } = game
   const items = LEVELS[id].samagri
   for (const item of items) {
     player.position.set(item.position[0], 0.45, item.position[1])
@@ -48,8 +76,8 @@ describe('chamber manager', () => {
   it('starts with the first chamber', () => {
     const { hud, scene } = setUp(['mangal', 'shani'])
     expect(hud.chamber).toBe('Chamber 1 of 2: Mangal Chamber — Blessing of Lord Hanuman')
-    // the room, the ritual objects and the player
-    expect(scene.children.length).toBe(3)
+    // the room, the ritual objects, the combat obstacle's enemies, and the player
+    expect(scene.children.length).toBe(4)
   })
 
   it('opens the next chamber after the first is cleared, and removes the old one', () => {
@@ -143,5 +171,34 @@ describe('chamber manager', () => {
     game.player.position.set(-3.5, 0.45, -3.5)
     game.levels.update(0.05, keys)
     expect(Math.abs(game.player.position.x - (-3.5 + 0.15)) < 0.0001).toBe(true)
+  })
+
+  it("locks Mangal's items until both blood-demons are caught, then unlocks them", () => {
+    const game = setUp(['mangal'])
+    const [x, z] = LEVELS.mangal.samagri[0].position
+
+    game.player.position.set(x, 0.45, z)
+    game.levels.interact()
+    expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)') // still locked
+
+    clearCombatObstacle(game, 'mangal')
+
+    game.player.position.set(x, 0.45, z)
+    game.levels.interact()
+    expect(game.hud.inventory).toBe(`Inventory: ${LEVELS.mangal.samagri[0].name} (placed 0 of 3)`)
+  })
+
+  it("sends the player back to the chamber's start and refills hearts if the blood-demons defeat them", () => {
+    const game = setUp(['mangal'])
+    // demon-2 starts already mid-charge - stand on it and do nothing.
+    const [x, z] = LEVELS.mangal.combat.enemies[1].position
+    game.player.position.set(x, 0.45, z)
+
+    for (let i = 0; i < 400 && game.player.position.x !== -2; i++) {
+      game.levels.update(0.05, new Set())
+    }
+
+    expect(game.player.position.x).toBe(-2)
+    expect(game.player.position.z).toBe(0)
   })
 })
