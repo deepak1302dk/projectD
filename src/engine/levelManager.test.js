@@ -24,15 +24,26 @@ function setUp(chamberIds, extra = {}) {
   return { scene, hud, player, levels }
 }
 
-// Clears a chamber's combat obstacle, if it has one, by catching every enemy
-// while it is vulnerable - waiting it out first, away from every enemy, where
-// an enemy starts mid-charge. Mirrors the phase math in combat.js exactly.
+// Clears a chamber's combat obstacle, if it has one. In 'catch' mode (Mangal),
+// catches every enemy while it is vulnerable, waiting it out first, away from
+// every enemy, where an enemy starts mid-charge - mirrors the phase math in
+// combat.js exactly. In 'endure' mode (Shani), there is nothing to catch, so
+// it just waits out the survival clock, safely away from every hazard.
 function clearCombatObstacle({ levels, player }, id) {
   const level = LEVELS[id]
   if (!level.combat) return
 
   const FAR_AWAY = new THREE.Vector3(100, 0.45, 100)
   const { enemies, cycleSeconds, vulnerableShare } = level.combat
+
+  if (level.combat.mode === 'endure') {
+    player.position.copy(FAR_AWAY)
+    for (let waited = 0; waited < level.combat.surviveSeconds + 0.1; waited += 0.05) {
+      levels.update(0.05, new Set())
+    }
+    return
+  }
+
   const vulnerableEnd = cycleSeconds * vulnerableShare
 
   enemies.forEach((enemy, i) => {
@@ -87,7 +98,8 @@ describe('chamber manager', () => {
 
     waitForNextChamber(game)
     expect(game.hud.chamber).toBe('Chamber 2 of 2: Shani Chamber — Blessing of Shani Dev')
-    expect(game.scene.children.length).toBe(3)
+    // the room, the ritual objects, the combat obstacle's enemies, and the player
+    expect(game.scene.children.length).toBe(4)
     expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)')
   })
 
@@ -200,5 +212,40 @@ describe('chamber manager', () => {
 
     expect(game.player.position.x).toBe(-2)
     expect(game.player.position.z).toBe(0)
+  })
+
+  it("locks Shani's items until the player has endured the trial, then unlocks them", () => {
+    const game = setUp(['shani'])
+    const [x, z] = LEVELS.shani.samagri[0].position
+
+    game.player.position.set(x, 0.45, z)
+    game.levels.interact()
+    expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)') // still locked
+
+    clearCombatObstacle(game, 'shani')
+
+    game.player.position.set(x, 0.45, z)
+    game.levels.interact()
+    expect(game.hud.inventory).toBe(`Inventory: ${LEVELS.shani.samagri[0].name} (placed 0 of 3)`)
+  })
+
+  it("resets the survival clock, not just hearts, if Shani's trial defeats the player", () => {
+    const game = setUp(['shani'])
+    // dice-guardian starts mid-charge already (same offset pattern as Mangal) - stand on it.
+    const [x, z] = LEVELS.shani.combat.enemies[1].position
+    game.player.position.set(x, 0.45, z)
+
+    for (let i = 0; i < 400 && game.player.position.x !== -2; i++) {
+      game.levels.update(0.05, new Set())
+    }
+
+    expect(game.player.position.x).toBe(-2)
+    expect(game.player.position.z).toBe(0)
+
+    // Being defeated must not have silently counted toward enduring the trial -
+    // the items should still be locked afterwards.
+    game.player.position.set(LEVELS.shani.samagri[0].position[0], 0.45, LEVELS.shani.samagri[0].position[1])
+    game.levels.interact()
+    expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)')
   })
 })

@@ -45,16 +45,26 @@ with none keeps behaving exactly as before.
   covering the lock/unlock and the defeat/retry flow. Full suite green
   (93 tests) and `npm run build` succeeds.
 
-## 8C — Shani: outlast the golem (next)
+## 8C — Shani: outlast the golem ✅ done
 
-- An armored Shani-golem that cannot be hurt by catching/attacking - the only
-  way through is to survive its attacks for a set duration (using the
-  existing hearts/hit-cooldown system from 8A) without it ever "dying".
-  Combine with the existing slow zones so standing still to wait it out has a
-  real cost.
-- Spinning-dice guardians as a secondary, lighter hazard patrolling between
-  the slow zones.
-- Same lock-the-items-until-cleared pattern as Mangal.
+- `src/engine/combat.js` gained a second mode: `mode: 'endure'`. There is
+  nothing to catch - the catch key does nothing, and the obstacle clears once
+  the player has stayed alive for a set `surviveSeconds` (14s), using the same
+  hearts/hit-cooldown system from 8A. A defeat resets the survival clock to
+  zero, not just hearts, so there is no partial credit for a failed attempt.
+- `src/engine/levels/shani.js`: a Shani-golem and a dice-guardian, placed
+  right in the two existing slow zones (one of which already sits on top of
+  the black sesame item), so reaching the items means passing close to a
+  hazard while it charges.
+- **Scope cut from the original plan:** both hazards are stationary, cycling
+  in place between vulnerable/charging, rather than patrolling between the
+  slow zones - patrol movement can be added later if the stationary version
+  feels too easy once played by hand.
+- Same lock-the-items-until-cleared pattern as Mangal, reusing `canPickup()`
+  and the hearts HUD with no changes needed to either.
+- Tests: new `'endure' mode` cases in `src/engine/combat.test.js`, plus
+  lock/unlock and defeat/retry cases for Shani in `src/engine/levelManager.test.js`.
+  Full suite green (100 tests) and `npm run build` succeeds.
 
 ## 8D — Kaal Sarp: walk the coil, don't fight (next)
 

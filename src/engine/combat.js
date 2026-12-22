@@ -1,33 +1,41 @@
 import * as THREE from 'three'
 
-// A combat encounter for a chamber: a handful of enemies the player must defeat
-// before the Samagri items can be picked up. Used by any level whose config has
-// a `combat` block (see levels/mangal.js for the shape of that block).
+// A combat encounter for a chamber: an obstacle the player must get past
+// before the Samagri items can be picked up. Used by any level whose config
+// has a `combat` block (see levels/mangal.js and levels/shani.js for the two
+// shapes this takes).
 //
-// Each enemy cycles between two states on a timer, forever, until it is caught:
-//   - 'vulnerable': dim and safe - press the catch key while standing next to it.
-//   - 'charging': bright and dangerous - standing next to it, or pressing catch
-//     at the wrong moment, costs the player a heart.
+// Every enemy cycles between two states on a timer, forever:
+//   - 'vulnerable': dim and safe.
+//   - 'charging': bright and dangerous - standing next to it costs a heart.
 //
-// This is deliberately not a strike-and-kill fight: the Mangal story is about
-// catching the blood-demons (cupped hands), not attacking them directly, so the
-// only input this encounter reacts to is "catch", never "attack".
+// Two modes, matched to the chamber's own story:
+//   - mode: 'catch' (the default, used by Mangal) - press the catch key next
+//     to a vulnerable enemy to catch it; catching one mid-charge, by mistake,
+//     also costs a heart. Clears once every enemy is caught.
+//   - mode: 'endure' (used by Shani) - there is nothing to catch; the catch
+//     key does nothing here. The enemies are hazards to survive, not targets
+//     to defeat - clears once the player has stayed alive for
+//     config.surviveSeconds, however they choose to spend that time.
 //
-// onCleared() is called once, the instant every enemy has been caught.
+// onCleared() is called once, the instant the obstacle is beaten.
 // onDefeat() is called every time the player's hearts reach zero.
 export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {}) {
   const group = new THREE.Group()
   scene.add(group)
 
+  const mode = config.mode ?? 'catch'
   const maxHealth = config.maxHealth ?? 3
   const catchRadius = config.catchRadius ?? 1.1
   const cycleSeconds = config.cycleSeconds ?? 2.2
   const vulnerableShare = config.vulnerableShare ?? 0.45 // fraction of the cycle spent vulnerable
   const hitCooldownSeconds = config.hitCooldownSeconds ?? 1
+  const surviveSeconds = config.surviveSeconds ?? 0 // only used in 'endure' mode
 
   let health = maxHealth
   let caughtCount = 0
   let cleared = false
+  let elapsed = 0 // seconds survived so far in this attempt - only used in 'endure' mode
   let hitCooldown = 0 // brief invincibility right after a hit, so one charge can't drain several hearts at once
 
   const enemies = config.enemies.map((definition, i) => {
@@ -88,7 +96,8 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
   }
 
   // Called by the level manager every frame, after the player has moved.
-  // actionPressed is true on the single frame the player pressed the catch key.
+  // actionPressed is true on the single frame the player pressed the catch
+  // key - ignored entirely in 'endure' mode, where there is nothing to catch.
   function update(delta, playerPosition, actionPressed) {
     if (cleared) return
     if (hitCooldown > 0) hitCooldown -= delta
@@ -101,10 +110,19 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
 
     const target = nearestEnemy(playerPosition)
 
-    // Standing next to a charging demon costs a heart, whether or not the
+    // Standing next to a charging enemy costs a heart, whether or not the
     // player presses catch - that is what makes charging dangerous to linger near.
     if (target && stateOf(target) === 'charging') {
       takeHit()
+    }
+
+    if (mode === 'endure') {
+      elapsed += delta
+      if (elapsed >= surviveSeconds) {
+        cleared = true
+        onCleared?.()
+      }
+      return
     }
 
     if (actionPressed && target) {
@@ -126,6 +144,12 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
   // The "Press ... " line to show for the player's current position.
   function getPrompt(playerPosition) {
     if (cleared) return ''
+
+    if (mode === 'endure') {
+      const secondsLeft = Math.max(0, Math.ceil(surviveSeconds - elapsed))
+      return `Endure the trial - ${secondsLeft}s left. Keep your distance when it charges`
+    }
+
     const target = nearestEnemy(playerPosition)
     if (!target) return 'Catch the blood-demons to reveal the offerings'
     return stateOf(target) === 'vulnerable'
@@ -133,13 +157,15 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
       : "It's charging - step back, or catching it now will cost you a heart"
   }
 
-  // Puts every enemy back exactly as it started and refills hearts. Used when
-  // the player runs out of hearts and the obstacle restarts from the top.
+  // Puts every enemy back exactly as it started, refills hearts, and restarts
+  // the survival clock (in 'endure' mode). Used when the player runs out of
+  // hearts and the obstacle restarts from the top.
   function reset() {
     health = maxHealth
     hitCooldown = 0
     caughtCount = 0
     cleared = false
+    elapsed = 0
     for (const enemy of enemies) {
       if (enemy.caught) {
         enemy.caught = false
@@ -172,6 +198,9 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
     },
     get enemyCount() {
       return enemies.length
+    },
+    get mode() {
+      return mode
     },
     update,
     getPrompt,
