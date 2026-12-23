@@ -25,11 +25,16 @@ export const shani = {
   // The obstacle: there is nothing to catch here - endure the Shani-golem's
   // trial for the full survival time before the Samagri items unlock. The
   // golem sits in the first slow zone, right where the black sesame is, so
-  // reaching it means passing close to the golem while it charges.
+  // reaching it means passing close to the golem while it charges. The
+  // survival clock only counts while the player is within proximityRadius of
+  // a hazard, so they can't just wait it out in a far corner - but
+  // proximityRadius is set wider than catchRadius, so there is a "safe ring"
+  // just outside hitting distance where time still counts without taking hits.
   combat: {
     mode: 'endure',
     maxHealth: 3,
     catchRadius: 1.3,
+    proximityRadius: 2.2,
     cycleSeconds: 2.6,
     vulnerableShare: 0.4,
     surviveSeconds: 14,

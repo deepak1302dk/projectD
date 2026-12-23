@@ -167,31 +167,50 @@ describe('combat encounter', () => {
       expect(combat.health).toBe(2)
     })
 
-    it('clears once the survival time has passed, with no catching needed', () => {
+    it('clears once the survival time has passed, standing in the safe ring just outside hitting range', () => {
       const scene = new THREE.Scene()
       let cleared = 0
-      const combat = createCombatEncounter(scene, makeEndureConfig(), { onCleared: () => { cleared += 1 } })
-      const farAway = new THREE.Vector3(50, 0.45, 50) // stay safely out of reach throughout
+      // proximityRadius wider than catchRadius gives a ring where time counts
+      // but the hazard can't actually reach the player - the real Shani config
+      // uses this same trick (see levels/shani.js).
+      const combat = createCombatEncounter(scene, makeEndureConfig({ proximityRadius: 3 }), {
+        onCleared: () => { cleared += 1 },
+      })
+      const ring = new THREE.Vector3(2, 0.45, 0) // outside catchRadius (1.1), inside proximityRadius (3)
 
-      for (let t = 0; t < 5.2; t += 0.1) combat.update(0.1, farAway, false)
+      for (let t = 0; t < 5.2; t += 0.1) combat.update(0.1, ring, false)
 
       expect(combat.cleared).toBe(true)
       expect(cleared).toBe(1)
-      expect(combat.health).toBe(3) // never came near the hazard, so never hurt
+      expect(combat.health).toBe(3) // in proximity, but outside hitting range, so never hurt
+    })
+
+    it('does not progress the survival clock while out of range of every hazard', () => {
+      const scene = new THREE.Scene()
+      const combat = createCombatEncounter(scene, makeEndureConfig())
+      const farAway = new THREE.Vector3(50, 0.45, 50)
+
+      for (let t = 0; t < 10; t += 0.1) combat.update(0.1, farAway, false)
+
+      // 10s is twice the 5s survival time, but none of it counts from here.
+      expect(combat.cleared).toBe(false)
+      expect(combat.health).toBe(3)
     })
 
     it("reset() restarts the survival clock from zero, so a defeat doesn't bank partial progress", () => {
       const scene = new THREE.Scene()
-      const combat = createCombatEncounter(scene, makeEndureConfig({ hitCooldownSeconds: 0, surviveSeconds: 1 }))
-      const player = new THREE.Vector3(0, 0.45, 0)
+      const combat = createCombatEncounter(
+        scene,
+        makeEndureConfig({ hitCooldownSeconds: 0, surviveSeconds: 1, proximityRadius: 3 }),
+      )
+      const ring = new THREE.Vector3(2, 0.45, 0) // in proximity, out of hitting range
 
-      combat.update(1.2, player, false) // well past 1s of survival, but also took damage along the way
+      combat.update(1.2, ring, false) // well past 1s of survival
       combat.reset()
 
       // Survived long enough to have cleared before the reset, but reset must
       // put the clock back to zero - update() again proves it, below.
-      const farAway = new THREE.Vector3(50, 0.45, 50)
-      combat.update(0.5, farAway, false) // only half of the 1s needed
+      combat.update(0.5, ring, false) // only half of the 1s needed
       expect(combat.cleared).toBe(false)
     })
   })
@@ -249,6 +268,17 @@ describe('combat encounter', () => {
       expect(combat.cleared).toBe(true)
       expect(cleared).toBe(1)
       expect(combat.health).toBe(3) // never lashed out, so never hurt
+    })
+
+    it('does not progress the survival clock while out of range of every guardian', () => {
+      const scene = new THREE.Scene()
+      const combat = createCombatEncounter(scene, makeRestraintConfig())
+      const farAway = new THREE.Vector3(50, 0.45, 50)
+
+      for (let t = 0; t < 10; t += 0.1) combat.update(0.1, farAway, false)
+
+      expect(combat.cleared).toBe(false)
+      expect(combat.health).toBe(3)
     })
   })
 })

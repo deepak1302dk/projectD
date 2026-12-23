@@ -28,9 +28,13 @@ function setUp(chamberIds, extra = {}) {
 // catches every enemy while it is vulnerable, waiting it out first, away from
 // every enemy, where an enemy starts mid-charge - mirrors the phase math in
 // combat.js exactly. In 'endure' mode (Shani) and 'restraint' mode (Kaal
-// Sarp), there is nothing to catch, so it just waits out the survival clock,
-// safely away from every hazard (pressing catch near one would only hurt in
-// 'restraint' mode, so staying away and doing nothing is the correct play).
+// Sarp), there is nothing to catch, so it just stands near the first hazard
+// and waits out the survival clock - the clock only counts while the player
+// is within proximityRadius of a hazard (see combat.js), so standing far away
+// would never finish. It stands just outside catchRadius whenever
+// proximityRadius leaves room for that "safe ring" (as Shani's config does),
+// and right on the hazard otherwise (safe regardless, in 'restraint' mode,
+// since mere proximity there never costs a heart).
 function clearCombatObstacle({ levels, player }, id) {
   const level = LEVELS[id]
   if (!level.combat) return
@@ -39,7 +43,10 @@ function clearCombatObstacle({ levels, player }, id) {
   const { enemies, cycleSeconds, vulnerableShare } = level.combat
 
   if (level.combat.mode === 'endure' || level.combat.mode === 'restraint') {
-    player.position.copy(FAR_AWAY)
+    const { catchRadius, proximityRadius = catchRadius } = level.combat
+    const standoff = proximityRadius > catchRadius ? catchRadius + 0.1 : 0
+    const [anchorX, anchorZ] = enemies[0].position
+    player.position.set(anchorX + standoff, 0.45, anchorZ)
     for (let waited = 0; waited < level.combat.surviveSeconds + 0.1; waited += 0.05) {
       levels.update(0.05, new Set())
     }

@@ -93,15 +93,45 @@ with none keeps behaving exactly as before.
 All four chambers now have their obstacle (Peace has none, by design). 8E
 (mobile polish and a full cross-chamber playtest) is next.
 
-## 8E — Mobile polish & full QA pass (next)
+## 8E — Mobile polish & full QA pass ✅ done (pacing fix included)
 
-- Confirm the new catch button and hearts HUD look right on a real phone
-  screen (not just desktop), same way the original touch-control pass was
-  verified.
-- Playtest every chamber back-to-back once 8C and 8D are in, checking the
-  pacing of "how hard is each obstacle" feels fair across all four chambers.
+- Verified touch controls on a mobile-emulated viewport: the d-pad moves the
+  player and the catch button fires without errors, and correctly hides
+  itself (via CSS) on Shani/Kaal Sarp while showing on Mangal.
+- **Playtest finding (fixed):** Shani's `'endure'` mode and Kaal Sarp's
+  `'restraint'` mode could both be beaten by standing in a safe corner, far
+  from every hazard, for the full survival timer - the clock counted down
+  unconditionally, regardless of the player's position. Fixed by gating the
+  survival clock on proximity: in `src/engine/combat.js`, `elapsed` now only
+  advances while the player is within a new `config.proximityRadius` of at
+  least one hazard still in play (checked via a `nearAnyHazard()` helper,
+  separate from the existing `catchRadius`-based hit detection). Standing out
+  of range simply pauses the clock rather than failing the attempt - no new
+  way to lose, just no more hiding.
+  - `proximityRadius` defaults to `catchRadius` when not set. Kaal Sarp relies
+    on that default: since `'restraint'` mode never deals passive damage, being
+    within the same radius used for hit detection is already perfectly safe.
+  - Shani sets `proximityRadius: 2.2`, wider than its `catchRadius: 1.3`, so
+    there's a "safe ring" just outside hitting distance where time still
+    counts - staying there takes real attentiveness (the enemy's position
+    isn't obvious from the ring alone) without being needlessly punishing.
+  - `getPrompt()` now tells the player to close the distance when they're out
+    of range, instead of showing a countdown that silently isn't moving.
+  - Tests: new "does not progress while out of range" cases for both modes in
+    `src/engine/combat.test.js`; the existing "clears once survival time has
+    passed" cases were rewritten to verify from a valid in-range position
+    instead of asserting the old far-away behavior. `levelManager.test.js`'s
+    `clearCombatObstacle` test helper now stands near the first hazard
+    (respecting each chamber's own `proximityRadius`/`catchRadius`) instead of
+    waiting it out from off in a corner. Full suite green (110 tests),
+    `npm run build` succeeds, and a headless pass confirmed no console/page
+    errors across all three combat chambers.
 - Update `Project_Notes_Everything_Asked_and_Answered.docx`'s open items list
   (store-link/UTM items are unrelated to this step and stay as they were).
+
+Step 8 is now complete: all four chambers have their intended obstacle (or,
+for Peace, intentionally none), and the "stand still and wait it out" exploit
+in Shani and Kaal Sarp is closed.
 
 ## Open decisions carried over (unchanged since the story/combat plan doc)
 
