@@ -195,4 +195,60 @@ describe('combat encounter', () => {
       expect(combat.cleared).toBe(false)
     })
   })
+
+  describe("'restraint' mode (Kaal Sarp-style: only lashing out hurts)", () => {
+    function makeRestraintConfig(overrides = {}) {
+      return makeConfig({
+        mode: 'restraint',
+        surviveSeconds: 5,
+        enemies: [{ id: 'coil-guardian', position: [0, 0], startPhase: 0 }],
+        ...overrides,
+      })
+    }
+
+    it('never costs a heart just for standing next to a guardian', () => {
+      const scene = new THREE.Scene()
+      const combat = createCombatEncounter(scene, makeRestraintConfig())
+      const player = new THREE.Vector3(0, 0.45, 0)
+
+      for (let t = 0; t < 2; t += 0.1) combat.update(0.1, player, false)
+
+      expect(combat.health).toBe(3)
+    })
+
+    it('costs a heart for pressing the catch key next to a guardian', () => {
+      const scene = new THREE.Scene()
+      const combat = createCombatEncounter(scene, makeRestraintConfig())
+      const player = new THREE.Vector3(0, 0.45, 0)
+
+      combat.update(0.05, player, true)
+
+      expect(combat.health).toBe(2)
+    })
+
+    it('never catches or removes a guardian, however often the catch key is pressed', () => {
+      const scene = new THREE.Scene()
+      const combat = createCombatEncounter(scene, makeRestraintConfig({ hitCooldownSeconds: 0 }))
+      const player = new THREE.Vector3(0, 0.45, 0)
+
+      combat.update(0.05, player, true)
+      combat.update(0.05, player, true)
+
+      expect(combat.caughtCount).toBe(0)
+      expect(combat.enemyCount).toBe(1)
+    })
+
+    it('clears once the survival time has passed, same as endure mode', () => {
+      const scene = new THREE.Scene()
+      let cleared = 0
+      const combat = createCombatEncounter(scene, makeRestraintConfig(), { onCleared: () => { cleared += 1 } })
+      const player = new THREE.Vector3(0, 0.45, 0) // standing right next to it the whole time, calmly
+
+      for (let t = 0; t < 5.2; t += 0.1) combat.update(0.1, player, false)
+
+      expect(combat.cleared).toBe(true)
+      expect(cleared).toBe(1)
+      expect(combat.health).toBe(3) // never lashed out, so never hurt
+    })
+  })
 })

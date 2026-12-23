@@ -66,15 +66,32 @@ with none keeps behaving exactly as before.
   lock/unlock and defeat/retry cases for Shani in `src/engine/levelManager.test.js`.
   Full suite green (100 tests) and `npm run build` succeeds.
 
-## 8D — Kaal Sarp: walk the coil, don't fight (next)
+## 8D — Kaal Sarp: walk the coil, don't fight ✅ done
 
-- The one chamber with *no* combat by design - the obstacle is a spiral
-  serpent-path where *attacking* a guardian (or straying from the path) tightens
-  the coil / spawns more, so the only way through is to stay calm and keep
-  moving. Needs a new "path/coil" tracking shape rather than `combat.js`'s
-  enemy model - likely its own small module (`src/engine/restraint.js` or
-  similar) reusing the hearts/lock pattern from 8A without reusing "catch"
-  input at all.
+- `src/engine/combat.js` gained a third mode: `mode: 'restraint'` - the
+  opposite trigger from the other two. Standing near a coil guardian is
+  always safe; the *only* way to get hurt is pressing the catch key next to
+  one, which "lashes out" and costs a heart. Clears the same way as 'endure'
+  mode - survive `surviveSeconds` (12s) - so the only way to win is to never
+  react.
+- `src/engine/levels/kaalsarp.js`: three calm coil guardians (teal, gently
+  pulsing - no danger color, since they're never actually dangerous) placed
+  near the three Samagri items.
+- **Scope cut from the original plan:** this uses `combat.js`'s existing
+  enemy-position model rather than a literal spiral serpent-path with its own
+  tracking shape - the "don't react" rule carries the restraint theme without
+  needing new geometry. A real coil path is still possible later if the
+  chamber needs more visual presence.
+- Same lock-the-items-until-cleared pattern as the other two chambers, and
+  the HUD's instructions line and on-screen catch button now adapt per
+  chamber too (a bug the user caught while testing Shani: the instructions
+  used to always mention SPACE, even where it did nothing or actively hurt).
+- Tests: new `'restraint' mode` cases in `src/engine/combat.test.js`, plus
+  lock/unlock and lash-out cases for Kaal Sarp in `src/engine/levelManager.test.js`.
+  Full suite green (108 tests) and `npm run build` succeeds.
+
+All four chambers now have their obstacle (Peace has none, by design). 8E
+(mobile polish and a full cross-chamber playtest) is next.
 
 ## 8E — Mobile polish & full QA pass (next)
 
