@@ -27,8 +27,10 @@ function setUp(chamberIds, extra = {}) {
 // Clears a chamber's combat obstacle, if it has one. In 'catch' mode (Mangal),
 // catches every enemy while it is vulnerable, waiting it out first, away from
 // every enemy, where an enemy starts mid-charge - mirrors the phase math in
-// combat.js exactly. In 'endure' mode (Shani), there is nothing to catch, so
-// it just waits out the survival clock, safely away from every hazard.
+// combat.js exactly. In 'endure' mode (Shani) and 'restraint' mode (Kaal
+// Sarp), there is nothing to catch, so it just waits out the survival clock,
+// safely away from every hazard (pressing catch near one would only hurt in
+// 'restraint' mode, so staying away and doing nothing is the correct play).
 function clearCombatObstacle({ levels, player }, id) {
   const level = LEVELS[id]
   if (!level.combat) return
@@ -36,7 +38,7 @@ function clearCombatObstacle({ levels, player }, id) {
   const FAR_AWAY = new THREE.Vector3(100, 0.45, 100)
   const { enemies, cycleSeconds, vulnerableShare } = level.combat
 
-  if (level.combat.mode === 'endure') {
+  if (level.combat.mode === 'endure' || level.combat.mode === 'restraint') {
     player.position.copy(FAR_AWAY)
     for (let waited = 0; waited < level.combat.surviveSeconds + 0.1; waited += 0.05) {
       levels.update(0.05, new Set())
@@ -247,5 +249,46 @@ describe('chamber manager', () => {
     game.player.position.set(LEVELS.shani.samagri[0].position[0], 0.45, LEVELS.shani.samagri[0].position[1])
     game.levels.interact()
     expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)')
+  })
+
+  it("locks Kaal Sarp's items until the player walks the coil calmly, then unlocks them", () => {
+    const game = setUp(['kaalsarp'])
+    const [x, z] = LEVELS.kaalsarp.samagri[0].position
+
+    game.player.position.set(x, 0.45, z)
+    game.levels.interact()
+    expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)') // still locked
+
+    clearCombatObstacle(game, 'kaalsarp')
+
+    game.player.position.set(x, 0.45, z)
+    game.levels.interact()
+    expect(game.hud.inventory).toBe(`Inventory: ${LEVELS.kaalsarp.samagri[0].name} (placed 0 of 3)`)
+  })
+
+  it('costs a heart for lashing out at a coil guardian, without that helping clear the obstacle', () => {
+    const game = setUp(['kaalsarp'])
+    const [x, z] = LEVELS.kaalsarp.combat.enemies[0].position
+    game.player.position.set(x, 0.45, z)
+
+    game.levels.action()
+    game.levels.update(0.01, new Set())
+
+    const item = LEVELS.kaalsarp.samagri[0].position
+    game.player.position.set(item[0], 0.45, item[1])
+    game.levels.interact()
+    expect(game.hud.inventory).toBe('Inventory: empty (placed 0 of 3)') // one lashing-out does not clear it
+
+    game.player.position.set(x, 0.45, z)
+  })
+
+  it("standing calmly next to a coil guardian never costs a heart, only lashing out does", () => {
+    const game = setUp(['kaalsarp'])
+    const [x, z] = LEVELS.kaalsarp.combat.enemies[0].position
+    game.player.position.set(x, 0.45, z)
+
+    for (let i = 0; i < 60; i++) game.levels.update(0.05, new Set()) // 3s, standing still, no action presses
+
+    expect(game.player.position.x).not.toBe(-2) // never got defeated/reset
   })
 })

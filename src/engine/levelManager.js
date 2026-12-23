@@ -12,6 +12,7 @@ function instructionsFor(combat) {
   const move = 'Move with WASD or the arrow keys.'
   if (!combat) return move
   if (combat.mode === 'endure') return `${move} There's nothing to catch here - just survive the trial.`
+  if (combat.mode === 'restraint') return `${move} Don't press SPACE near the coil - that only makes it worse.`
   return `${move} Press SPACE to catch an enemy while it's vulnerable.`
 }
 

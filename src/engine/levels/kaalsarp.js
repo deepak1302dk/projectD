@@ -19,4 +19,21 @@ export const kaalsarp = {
     { id: 'snake', name: 'silver snake', shape: 'torus', size: [0.22, 0.07], height: 0.14, color: '#cbd5e1', position: [-3, 2.5] },
     { id: 'turmeric', name: 'turmeric', shape: 'sphere', size: [0.2], height: 0.4, color: '#eab308', position: [3, 0.5] },
   ],
+  // The obstacle: the opposite of a fight. The coil guardians are never
+  // dangerous on their own - lashing out at one (pressing the catch key) is
+  // the only way to get hurt. Walk calmly past them for the full survival
+  // time and the Samagri items unlock.
+  combat: {
+    mode: 'restraint',
+    maxHealth: 3,
+    catchRadius: 1.2,
+    cycleSeconds: 3,
+    surviveSeconds: 12,
+    idleColor: '#2dd4bf',
+    enemies: [
+      { id: 'coil-guardian-1', position: [2.2, -1.8] },
+      { id: 'coil-guardian-2', position: [-2.2, 1.8] },
+      { id: 'coil-guardian-3', position: [2.2, -0.2] },
+    ],
+  },
 }

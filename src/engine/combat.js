@@ -9,7 +9,7 @@ import * as THREE from 'three'
 //   - 'vulnerable': dim and safe.
 //   - 'charging': bright and dangerous - standing next to it costs a heart.
 //
-// Two modes, matched to the chamber's own story:
+// Three modes, matched to the chamber's own story:
 //   - mode: 'catch' (the default, used by Mangal) - press the catch key next
 //     to a vulnerable enemy to catch it; catching one mid-charge, by mistake,
 //     also costs a heart. Clears once every enemy is caught.
@@ -17,6 +17,12 @@ import * as THREE from 'three'
 //     key does nothing here. The enemies are hazards to survive, not targets
 //     to defeat - clears once the player has stayed alive for
 //     config.surviveSeconds, however they choose to spend that time.
+//   - mode: 'restraint' (used by Kaal Sarp) - the coil guardians are never
+//     dangerous just to be near; the only way to get hurt is to press the
+//     catch key next to one, which "lashes out" and costs a heart, mirroring
+//     the story's attacking-makes-it-worse idea. Clears the same way as
+//     'endure' - by staying for config.surviveSeconds - so the only way to
+//     win is to walk through calmly and never react.
 //
 // onCleared() is called once, the instant the obstacle is beaten.
 // onDefeat() is called every time the player's hearts reach zero.
@@ -30,7 +36,8 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
   const cycleSeconds = config.cycleSeconds ?? 2.2
   const vulnerableShare = config.vulnerableShare ?? 0.45 // fraction of the cycle spent vulnerable
   const hitCooldownSeconds = config.hitCooldownSeconds ?? 1
-  const surviveSeconds = config.surviveSeconds ?? 0 // only used in 'endure' mode
+  const surviveSeconds = config.surviveSeconds ?? 0 // used in 'endure' and 'restraint' modes
+  const idleColor = config.idleColor ?? null // 'restraint' mode's calm color, e.g. Kaal Sarp's teal
 
   let health = maxHealth
   let caughtCount = 0
@@ -64,6 +71,17 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
   }
 
   function paint(enemy) {
+    if (mode === 'restraint') {
+      // Calm, ever-present guardians - no danger color, just a gentle pulse.
+      const pulse = 0.9 + 0.1 * Math.sin((enemy.phase / cycleSeconds) * Math.PI * 2)
+      const color = idleColor ?? '#2dd4bf'
+      enemy.mesh.material.color.set(color)
+      enemy.mesh.material.emissive.set(color)
+      enemy.mesh.material.emissiveIntensity = 0.4
+      enemy.mesh.scale.setScalar(pulse)
+      return
+    }
+
     const vulnerable = stateOf(enemy) === 'vulnerable'
     enemy.mesh.material.color.set(vulnerable ? '#f97316' : '#ff0033')
     enemy.mesh.material.emissive.set(vulnerable ? '#f97316' : '#ff0033')
@@ -110,6 +128,20 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
 
     const target = nearestEnemy(playerPosition)
 
+    if (mode === 'restraint') {
+      // Standing near a coil guardian is always safe - only lashing out at it
+      // (pressing catch) costs a heart. That is the whole point of this mode.
+      if (actionPressed && target) {
+        takeHit()
+      }
+      elapsed += delta
+      if (elapsed >= surviveSeconds) {
+        cleared = true
+        onCleared?.()
+      }
+      return
+    }
+
     // Standing next to a charging enemy costs a heart, whether or not the
     // player presses catch - that is what makes charging dangerous to linger near.
     if (target && stateOf(target) === 'charging') {
@@ -148,6 +180,11 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
     if (mode === 'endure') {
       const secondsLeft = Math.max(0, Math.ceil(surviveSeconds - elapsed))
       return `Endure the trial - ${secondsLeft}s left. Keep your distance when it charges`
+    }
+
+    if (mode === 'restraint') {
+      const secondsLeft = Math.max(0, Math.ceil(surviveSeconds - elapsed))
+      return `Walk calmly - ${secondsLeft}s left. Don't press SPACE near the coil`
     }
 
     const target = nearestEnemy(playerPosition)
