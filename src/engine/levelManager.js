@@ -6,6 +6,15 @@ import { movePlayer, resetPlayer } from './player.js'
 
 const NEXT_CHAMBER_DELAY = 1.5 // seconds to wait after clearing a chamber before the next one opens
 
+// The second line of the HUD's instructions - different per chamber, so it
+// never tells the player to press a key that does nothing here.
+function instructionsFor(combat) {
+  const move = 'Move with WASD or the arrow keys.'
+  if (!combat) return move
+  if (combat.mode === 'endure') return `${move} There's nothing to catch here - just survive the trial.`
+  return `${move} Press SPACE to catch an enemy while it's vulnerable.`
+}
+
 // Runs the chambers one after another. chamberIds is the list from the Dosha engine
 // (for example ['mangal', 'kaalsarp']). An empty list plays the peace chamber.
 // onAllComplete(clearedChambers), if given, is called once, after the last chamber is cleared,
@@ -46,6 +55,8 @@ export function createLevelManager({ scene, hud, player, chamberIds, onAllComple
         : `Chamber ${i + 1} of ${queue.length}: ${level.title}`,
     )
     hud.setHealth?.(combat ? { current: combat.health, max: combat.maxHealth } : null)
+    hud.setInstructions?.(instructionsFor(combat))
+    hud.setCatchButtonVisible?.(Boolean(combat && combat.mode === 'catch'))
     onChamberStart?.()
   }
 

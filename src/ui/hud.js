@@ -4,7 +4,7 @@ export function createHud() {
   <main class="game">
     <h1>Aja Doshanirvarana</h1>
     <p id="chamberName" class="chamber-name"></p>
-    <p>Move with WASD or the arrow keys. Press SPACE to catch, where a chamber needs it</p>
+    <p id="instructions">Move with WASD or the arrow keys.</p>
     <p id="health" class="health-line"></p>
     <p id="inventory">Inventory: empty</p>
     <p id="interactionPrompt"></p>
@@ -22,7 +22,7 @@ export function createHud() {
         <button id="touchDown" class="dpad-btn dpad-down" aria-label="Move down">&#9660;</button>
       </div>
       <div class="action-buttons">
-        <button id="touchCatch" class="catch-btn" aria-label="Catch">&#9995;</button>
+        <button id="touchCatch" class="catch-btn" aria-label="Catch" style="visibility: hidden">&#9995;</button>
         <button id="touchInteract" class="interact-btn" aria-label="Interact">E</button>
       </div>
     </div>
@@ -30,16 +30,29 @@ export function createHud() {
 `
 
   const chamberName = document.querySelector('#chamberName')
+  const instructions = document.querySelector('#instructions')
   const health = document.querySelector('#health')
   const inventory = document.querySelector('#inventory')
   const interactionPrompt = document.querySelector('#interactionPrompt')
   const loadingOverlay = document.querySelector('#loadingOverlay')
+  const touchCatch = document.querySelector('#touchCatch')
 
   return {
     sceneContainer: document.querySelector('#scene'),
     // Changes the chamber name on screen.
     setChamber(text) {
       chamberName.textContent = text
+    },
+    // Changes the "Move with WASD..." line - different chambers need a
+    // different second sentence here (catch / endure / nothing at all).
+    setInstructions(text) {
+      instructions.textContent = text
+    },
+    // Shows or hides the on-screen catch button - there is no point showing
+    // it (or mentioning SPACE) in a chamber that has nothing to catch.
+    setCatchButtonVisible(visible) {
+      if (!touchCatch) return
+      touchCatch.style.visibility = visible ? 'visible' : 'hidden'
     },
     // Changes the inventory line on screen.
     setInventory(text) {

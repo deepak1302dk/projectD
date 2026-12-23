@@ -135,4 +135,64 @@ describe('combat encounter', () => {
     expect(combat.health).toBe(3)
     expect(combat.caughtCount).toBe(0)
   })
+
+  describe("'endure' mode (Shani-style: nothing to catch, just survive)", () => {
+    function makeEndureConfig(overrides = {}) {
+      return makeConfig({
+        mode: 'endure',
+        surviveSeconds: 5,
+        enemies: [{ id: 'golem', position: [0, 0], startPhase: 0 }],
+        ...overrides,
+      })
+    }
+
+    it('ignores the catch key entirely - it never catches anything', () => {
+      const scene = new THREE.Scene()
+      const combat = createCombatEncounter(scene, makeEndureConfig())
+      const player = new THREE.Vector3(0, 0.45, 0)
+
+      combat.update(0.05, player, true)
+
+      expect(combat.caughtCount).toBe(0)
+      expect(combat.cleared).toBe(false)
+    })
+
+    it('still costs a heart for standing next to it while it charges', () => {
+      const scene = new THREE.Scene()
+      const combat = createCombatEncounter(scene, makeEndureConfig())
+      const player = new THREE.Vector3(0, 0.45, 0)
+
+      combat.update(1.2, player, false) // past the vulnerable half, into charging
+
+      expect(combat.health).toBe(2)
+    })
+
+    it('clears once the survival time has passed, with no catching needed', () => {
+      const scene = new THREE.Scene()
+      let cleared = 0
+      const combat = createCombatEncounter(scene, makeEndureConfig(), { onCleared: () => { cleared += 1 } })
+      const farAway = new THREE.Vector3(50, 0.45, 50) // stay safely out of reach throughout
+
+      for (let t = 0; t < 5.2; t += 0.1) combat.update(0.1, farAway, false)
+
+      expect(combat.cleared).toBe(true)
+      expect(cleared).toBe(1)
+      expect(combat.health).toBe(3) // never came near the hazard, so never hurt
+    })
+
+    it("reset() restarts the survival clock from zero, so a defeat doesn't bank partial progress", () => {
+      const scene = new THREE.Scene()
+      const combat = createCombatEncounter(scene, makeEndureConfig({ hitCooldownSeconds: 0, surviveSeconds: 1 }))
+      const player = new THREE.Vector3(0, 0.45, 0)
+
+      combat.update(1.2, player, false) // well past 1s of survival, but also took damage along the way
+      combat.reset()
+
+      // Survived long enough to have cleared before the reset, but reset must
+      // put the clock back to zero - update() again proves it, below.
+      const farAway = new THREE.Vector3(50, 0.45, 50)
+      combat.update(0.5, farAway, false) // only half of the 1s needed
+      expect(combat.cleared).toBe(false)
+    })
+  })
 })

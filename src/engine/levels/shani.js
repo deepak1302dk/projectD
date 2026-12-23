@@ -22,4 +22,20 @@ export const shani = {
     { id: 'lamp', name: 'iron lamp', shape: 'cylinder', size: [0.22, 0.26, 0.5], height: 0.5, color: '#6b7280', position: [3, -2.5] },
     { id: 'oil', name: 'mustard oil', shape: 'cylinder', size: [0.2, 0.2, 0.45], height: 0.45, color: '#ca8a04', position: [3, 0.5] },
   ],
+  // The obstacle: there is nothing to catch here - endure the Shani-golem's
+  // trial for the full survival time before the Samagri items unlock. The
+  // golem sits in the first slow zone, right where the black sesame is, so
+  // reaching it means passing close to the golem while it charges.
+  combat: {
+    mode: 'endure',
+    maxHealth: 3,
+    catchRadius: 1.3,
+    cycleSeconds: 2.6,
+    vulnerableShare: 0.4,
+    surviveSeconds: 14,
+    enemies: [
+      { id: 'shani-golem', position: [-2, -2] },
+      { id: 'dice-guardian', position: [1.8, 2.2] },
+    ],
+  },
 }
