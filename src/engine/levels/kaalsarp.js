@@ -22,7 +22,10 @@ export const kaalsarp = {
   // The obstacle: the opposite of a fight. The coil guardians are never
   // dangerous on their own - lashing out at one (pressing the catch key) is
   // the only way to get hurt. Walk calmly past them for the full survival
-  // time and the Samagri items unlock.
+  // time and the Samagri items unlock. The survival clock only counts while
+  // the player is within catchRadius of a guardian (no proximityRadius
+  // override needed here - unlike Shani, simply being that close is always
+  // safe in this mode, so there's no need for a wider "safe ring").
   combat: {
     mode: 'restraint',
     maxHealth: 3,

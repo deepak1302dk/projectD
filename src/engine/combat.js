@@ -15,14 +15,16 @@ import * as THREE from 'three'
 //     also costs a heart. Clears once every enemy is caught.
 //   - mode: 'endure' (used by Shani) - there is nothing to catch; the catch
 //     key does nothing here. The enemies are hazards to survive, not targets
-//     to defeat - clears once the player has stayed alive for
-//     config.surviveSeconds, however they choose to spend that time.
+//     to defeat - clears once the player has stayed near one of them for
+//     config.surviveSeconds (the clock pauses while the player is out of
+//     config.proximityRadius of every hazard, so the trial can't be won by
+//     hiding in a safe corner).
 //   - mode: 'restraint' (used by Kaal Sarp) - the coil guardians are never
 //     dangerous just to be near; the only way to get hurt is to press the
 //     catch key next to one, which "lashes out" and costs a heart, mirroring
 //     the story's attacking-makes-it-worse idea. Clears the same way as
-//     'endure' - by staying for config.surviveSeconds - so the only way to
-//     win is to walk through calmly and never react.
+//     'endure' - by staying near a guardian for config.surviveSeconds - so
+//     the only way to win is to walk up and stand there calmly, never reacting.
 //
 // onCleared() is called once, the instant the obstacle is beaten.
 // onDefeat() is called every time the player's hearts reach zero.
@@ -38,6 +40,13 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
   const hitCooldownSeconds = config.hitCooldownSeconds ?? 1
   const surviveSeconds = config.surviveSeconds ?? 0 // used in 'endure' and 'restraint' modes
   const idleColor = config.idleColor ?? null // 'restraint' mode's calm color, e.g. Kaal Sarp's teal
+  // How close the player must be to ANY hazard for survival time to count, in
+  // 'endure' and 'restraint' modes - staying out past this radius pauses the
+  // clock, so the obstacle can't be beaten by hiding in a safe corner. Can be
+  // set wider than catchRadius to give the player a "safe ring" just outside
+  // hitting distance (see shani.js) - or left equal to it, which is harmless
+  // in 'restraint' mode since mere proximity there never costs a heart.
+  const proximityRadius = config.proximityRadius ?? catchRadius
 
   let health = maxHealth
   let caughtCount = 0
@@ -104,6 +113,18 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
     return nearest
   }
 
+  // Is the player within proximityRadius of any hazard that is still in play?
+  // Used to gate the survival clock in 'endure' and 'restraint' modes - it is
+  // deliberately a separate check from nearestEnemy/catchRadius above, which
+  // only governs catching and hit detection.
+  function nearAnyHazard(playerPosition) {
+    for (const enemy of enemies) {
+      if (enemy.caught) continue
+      if (playerPosition.distanceTo(enemy.mesh.position) < proximityRadius) return true
+    }
+    return false
+  }
+
   function takeHit() {
     if (hitCooldown > 0 || cleared) return
     health -= 1
@@ -134,10 +155,12 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
       if (actionPressed && target) {
         takeHit()
       }
-      elapsed += delta
-      if (elapsed >= surviveSeconds) {
-        cleared = true
-        onCleared?.()
+      if (nearAnyHazard(playerPosition)) {
+        elapsed += delta
+        if (elapsed >= surviveSeconds) {
+          cleared = true
+          onCleared?.()
+        }
       }
       return
     }
@@ -149,10 +172,12 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
     }
 
     if (mode === 'endure') {
-      elapsed += delta
-      if (elapsed >= surviveSeconds) {
-        cleared = true
-        onCleared?.()
+      if (nearAnyHazard(playerPosition)) {
+        elapsed += delta
+        if (elapsed >= surviveSeconds) {
+          cleared = true
+          onCleared?.()
+        }
       }
       return
     }
@@ -179,11 +204,17 @@ export function createCombatEncounter(scene, config, { onCleared, onDefeat } = {
 
     if (mode === 'endure') {
       const secondsLeft = Math.max(0, Math.ceil(surviveSeconds - elapsed))
+      if (!nearAnyHazard(playerPosition)) {
+        return `Get close to the trial - the clock only counts down nearby (${secondsLeft}s left)`
+      }
       return `Endure the trial - ${secondsLeft}s left. Keep your distance when it charges`
     }
 
     if (mode === 'restraint') {
       const secondsLeft = Math.max(0, Math.ceil(surviveSeconds - elapsed))
+      if (!nearAnyHazard(playerPosition)) {
+        return `Walk up to the coil - the clock only counts down nearby (${secondsLeft}s left)`
+      }
       return `Walk calmly - ${secondsLeft}s left. Don't press SPACE near the coil`
     }
 
